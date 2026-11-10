@@ -40,7 +40,7 @@ export class TemplateSuggest extends EditorSuggest<Item> {
 			const loaded = await this.plugin.store.load(ctx.file).catch(() => null);
 			if (loaded) {
 				vars = templateVars(loaded.data, loaded.state);
-				for (const f of loaded.data.custom ?? []) custom.push({ name: `custom.${f.id.toLowerCase()}`, desc: `własne pole: ${f.name}` });
+				for (const f of loaded.data.custom ?? []) custom.push({ name: `custom.${f.id.toLowerCase()}`, desc: `custom field: ${f.name}` });
 			}
 		}
 		const all: Item[] = [

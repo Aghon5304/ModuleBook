@@ -1,111 +1,117 @@
-# D&D Character Sheet — plugin do Obsidiana
+# D&D Character Sheet — an Obsidian plugin
 
-Karta postaci D&D 5e prosto w notatce, która działa jak papierowa: wpisujesz PW, odhaczasz sloty i użycia zdolności, a modyfikatory, ST i umiejętności liczą się same. Do tego:
+A D&D 5e character sheet right inside your notes that works like a paper one: you write in HP, tick off spell slots and feature uses, and modifiers, DCs and skills calculate themselves. Plus:
 
-- **kompendium** czarów, przedmiotów i potworów — z darmowych źródeł (SRD), z Twoich książek z 5etools albo własne (homebrew),
-- **tracker inicjatywy** do walki, w którym PW postaci są te same co na karcie,
-- **panel boczny** z kartą postaci i **tabela drużyny** dla MG.
+- a **compendium** of spells, items and monsters — from free sources (SRD), from your 5etools books, or your own homebrew,
+- an **initiative tracker** for combat that shares HP with the character sheets,
+- a **side panel** with your character sheet and a **party table** for the GM.
 
-Spis treści: [Instalacja](#1-instalacja) · [Szybki start](#2-szybki-start) · [Kompendium](#3-kompendium) · [Karta postaci](#4-karta-postaci) · [Walka](#5-walka) · [Drużyna i panel boczny](#6-drużyna-i-panel-boczny) · [Ustawienia](#7-ustawienia) · [Ściąga](#8-ściąga-pola-bloku-character) · [Problemy](#9-częste-problemy)
-
----
-
-## 1. Instalacja
-
-1. W swoim vaulcie utwórz folder `.obsidian/plugins/dnd-character-sheet/`.
-2. Skopiuj do niego pliki `main.js`, `manifest.json` i `styles.css`.
-3. W Obsidianie: **Ustawienia → Community plugins** → włącz **D&D Character Sheet**.
-
-Wymaga Obsidiana 1.7.2 lub nowszego. Działa na komputerze i na telefonie.
+Contents: [Installation](#1-installation) · [Quick start](#2-quick-start) · [Compendium](#3-compendium) · [Character sheet](#4-character-sheet) · [Combat](#5-combat) · [Party and side panel](#6-party-and-side-panel) · [Settings](#7-settings) · [Cheat sheet](#8-cheat-sheet-character-block-fields) · [Troubleshooting](#9-troubleshooting)
 
 ---
 
-## 2. Szybki start
+## 1. Installation
 
-1. **Pobierz darmowe czary i przedmioty:** paleta komend (`Ctrl/Cmd + P`) → **Pobierz materiały do kompendium** → źródło **Open5e** → **Wczytaj listę** (SRD jest już zaznaczone) → **Pobierz**.
-2. **Utwórz postać:** nowa notatka, np. `Mira`, i komenda **Wstaw szablon karty postaci**.
-3. **Zobacz kartę:** przejdź poza blok kodu (albo do trybu czytania) — zamiast tekstu pojawi się karta.
-4. **Popraw dane** w bloku ` ```character `: imię, klasę, cechy, czary. Czar wystarczy wpisać nazwą (`- Fireball`) — resztę karta weźmie z kompendium.
-5. **Graj:** wpisuj PW, odhaczaj sloty i zdolności, klikaj **Krótki / Długi odpoczynek**, a w walce **Do walki**.
+1. In your vault, create the folder `.obsidian/plugins/dnd-character-sheet/`.
+2. Copy `main.js`, `manifest.json` and `styles.css` into it.
+3. In Obsidian: **Settings → Community plugins** → enable **D&D Character Sheet**.
+
+Requires Obsidian 1.7.2 or newer. Works on desktop and mobile.
 
 ---
 
-## 3. Kompendium
+## 2. Quick start
 
-Każdy czar, przedmiot i potwór to osobna notatka w folderze kompendium (domyślnie `Assets/5etools`, podfoldery `Spells`, `Items`, `Monsters`). Karta postaci, podpowiedzi w edytorze i tracker inicjatywy korzystają z nich automatycznie. Treść notatek jest w języku źródła (zwykle po angielsku).
+1. **Get free spells and items:** command palette (`Ctrl/Cmd + P`) → **Import compendium content** → source **Open5e** → **Load list** (the SRD is already selected) → **Import**.
+2. **Create a character:** command **New character** (or the **+ New character** button in the empty character panel) → enter a name, class and level → a note with a blank sheet is created.
+3. **See the sheet:** move the cursor out of the code block (or switch to reading view) — the text turns into a sheet.
+4. **Fill in the data:** click **Edit** in the sheet header (or **Edit character** on an empty sheet), fill in ability scores, AC, HP, attacks and features, and click **Save**. Add spells and items with **+ Add spell** and **+ Add item**.
+5. **Play:** type in HP, tick off slots and features, click **Short rest / Long rest**, and **To combat** when a fight starts.
 
-### 3.1. Darmowe materiały (SRD)
+---
 
-Komenda **Pobierz materiały do kompendium** (albo Ustawienia → **Pobierz materiały…**):
+## 3. Compendium
 
-1. **Źródło:** *Open5e* (SRD 5.1 i 5.2 + otwarte materiały innych wydawców) albo *D&D 5e API* (SRD 2014).
-2. **Materiały:** czary, przedmioty, potwory.
-3. **Wczytaj listę** i zaznacz dokumenty.
-4. **Pobierz** — na końcu zobaczysz, ile notatek utworzono, zaktualizowano i pominięto.
+Every spell, item and monster is a separate note in the compendium folder (by default `Assets/5etools`, with subfolders `Spells`, `Items`, `Monsters`). The character sheet, editor suggestions and the initiative tracker use them automatically.
 
-### 3.2. Twoje książki z 5etools — Biblioteka 5etools
+### 3.1. Free content (SRD)
 
-> Dane 5etools zawierają treści z płatnych podręczników. Importuj tylko książki, które posiadasz.
+Command **Import compendium content** (or Settings → **Import content…**):
 
-Otwórz ikoną **biblioteki** na lewym pasku, komendą **Biblioteka 5etools (wybierz książki)** albo w ustawieniach. Źródło danych wskazujesz **tylko raz**.
+1. **Source:** *Open5e* (SRD 5.1 and 5.2 + openly licensed content from other publishers) or *D&D 5e API* (2014 SRD).
+2. **Content:** spells, items, monsters.
+3. **Load list** and select documents.
+4. **Import** — at the end you see how many notes were created, updated and skipped.
 
-**Krok 1 — skąd wziąć dane.** Strona 5etools to aplikacja, która wczytuje pliki z folderu `data/`. Ten folder możesz dostać tak:
-- **plik ZIP** z wydaniem (Releases) repozytorium źródeł 5etools na GitHubie,
-- **plik ZIP modułu Plutonium** do Foundry VTT — ma w środku pełny folder `data/`,
-- albo podać **adres strony** (może blokować automatyczne pobieranie — wtedy użyj ZIP).
+### 3.2. Your books from 5etools — the 5etools Library
 
-**Krok 2 — połącz.** Wybierz *Plik ZIP*, *Folder* albo *Adres online* i kliknij **Połącz**.
-- Na komputerze ZIP i folder mogą leżeć gdziekolwiek na dysku — wklej ścieżkę albo kliknij **Wybierz plik…**. Nie musisz kopiować ich do vaulta.
-- Na telefonie **Wybierz plik…** wczytuje ZIP na czas sesji (przy następnej aktualizacji wybierz go ponownie) — albo trzymaj ZIP w vaulcie.
-- **Adres obrazów** jest opcjonalny — bez niego notatki nie dostaną tokenów ani ilustracji.
+> 5etools data contains content from paid books. Only import books you own.
 
-**Krok 3 — zaznacz książki.** Książki mają pełne nazwy i są pogrupowane (podręczniki podstawowe, dodatki, settingi, przygody). Pomagają:
-- wyszukiwarka i filtr **Zasady 2024 / Zasady 2014**,
-- szybkie zestawy: **Podstawowe 2024**, **Podstawowe 2014**, **Moje książki**.
+Open it with the **library** icon in the left ribbon, the **5etools Library (choose books)** command, or from the settings. You point to the data **only once**.
 
-**Krok 4 — opcje.**
-- **Ten sam wpis w kilku książkach:** przy *Tylko najnowsza wersja* zaznaczenie PHB 2014 i 2024 da jeden Fireball (z 2024).
-- **Obrazy:** bez obrazów · tylko linki (nic nie pobiera, wymaga internetu) · tokeny potworów · wszystkie.
-- **Notatki, które już są:** pomiń albo zaktualizuj.
+**Step 1 — where to get the data.** The 5etools site is an app that loads files from its `data/` folder. You can get that folder as:
+- a **ZIP file** of a release (Releases) of the 5etools source repository on GitHub,
+- the **ZIP of the Plutonium module** for Foundry VTT — it contains the full `data/` folder,
+- or by entering the **site address** (it may block automated downloads — use a ZIP then).
 
-**Krok 5 — podgląd i import.** **Dalej: podgląd** pokazuje, ile notatek powstanie, ile obrazów (i ile mniej więcej MB) oraz ile starszych wersji pominięto. **Importuj** zapisuje notatki; ewentualne uwagi trafią do notatki `Import 5etools — log.md`.
+**Step 2 — connect.** Choose *ZIP file*, *Folder* or *Online address* and click **Connect**.
+- On desktop, the ZIP or folder can be anywhere on your disk — paste the path or click **Choose file…**. No need to copy it into the vault.
+- On mobile, **Choose file…** loads the ZIP for the current session (choose it again for the next update) — or keep the ZIP in your vault.
+- The **image address** is optional — without it, notes get no tokens or illustrations. The site address is enough (e.g. `https://…/` — the plugin adds `img/`), and with an online source the field can stay empty. Below the field you see an example image address that should open in a browser.
 
-**Później:**
-- przy zaimportowanej książce widać datę importu albo **jest nowsza wersja**,
-- **Zaktualizuj moje książki** pobiera je ponownie (Twoje dopiski zostają),
-- ikona **kosza** usuwa notatki książki — poza tymi, w których coś dopisałeś.
+**Step 3 — tick your books.** Books show their full names and are grouped (core rulebooks, supplements, campaign settings, adventures). To help you:
+- a search box and a **2024 rules / 2014 rules** filter,
+- quick picks: **Core 2024**, **Core 2014**, **My books**.
 
-### 3.3. Własne pliki JSON
+**Step 4 — options.**
+- **Same entry in several books:** with *Newest version only*, ticking both PHB 2014 and 2024 gives you one Fireball (the 2024 one).
+- **Images:** no images · links only (no downloads, needs internet) · monster tokens · everything.
+- **Notes that already exist:** skip or update.
 
-Pojedyncze pliki (np. homebrew w formacie 5etools albo eksport z Open5e) wczytasz w **Pobierz materiały do kompendium** → źródło **Pliki JSON**: wpisz ścieżki w vaulcie lub adresy, po jednym w linii. Format rozpoznaje się sam.
+**Step 5 — preview and import.** **Next: preview** shows how many notes will be created, how many images (and roughly how many MB), and how many older versions were skipped. **Import** writes the notes; any warnings go to the `5etools import log.md` note.
+
+**Later:**
+- each imported book shows its import date or **newer data available**,
+- **Update my books** imports them again (your own notes stay),
+- the **trash** icon deletes a book's notes — except the ones you wrote something in.
+
+### 3.3. Your own JSON files
+
+Single files (e.g. homebrew in the 5etools format or an Open5e export) can be imported with **Import compendium content** → source **JSON files**: enter vault paths or URLs, one per line. The format is detected automatically.
 
 ### 3.4. Homebrew
 
-Komendy **Kreator homebrew: czar / przedmiot / potwór** (albo przyciski w ustawieniach):
+Commands **Homebrew creator: spell / item / monster** (or the buttons in the settings):
 
-1. Wypełnij formularz — pola podpowiadają wartości z SRD i z Twojego kompendium (szkoły, czas rzucania, rzadkość, typy potworów…).
-2. **Na podstawie** wypełnia formularz istniejącym wpisem — tak zrobisz własną wersję czaru z podręcznika albo poprawisz swój homebrew.
-3. Zapisz. Wpis działa na karcie i w trackerze tak samo jak pobrane.
+1. Fill in the form — the fields suggest values from the SRD and your compendium (schools, casting times, rarities, monster types…).
+2. **Based on** fills the form from an existing entry — this is how you make your own version of a book spell or edit your homebrew.
+3. Save. The entry works on the character sheet and in the tracker just like imported ones.
 
-### 3.5. Twoje notatki w kompendium
+### 3.5. Your notes in the compendium
 
-- Pod nagłówkiem **Moje notatki** możesz pisać co chcesz — aktualizacja ich nie rusza. Nie usuwaj tylko znaczników `%% kompendium:start %%` i `%% kompendium:end %%`.
-- Dopisz polską nazwę w `aliases` (np. `aliases: [Fireball, Kula ognia]`), a karta znajdzie czar także po niej.
-- Ta sama nazwa z dwóch źródeł daje dwie notatki, np. `Fireball.md` i `Fireball (XPHB).md`.
-- Potwory mogą mieć blok statblock dla pluginu **Fantasy Statblocks** (opcja przy imporcie).
+- Write anything under the **My notes** heading — updates never touch it. Just don't delete the `%% compendium:start %%` and `%% compendium:end %%` markers.
+- Add another name in `aliases` (e.g. `aliases: [Fireball, Kula ognia]`) and the sheet finds the spell by it too.
+- The same name from two sources gives two notes, e.g. `Fireball.md` and `Fireball (XPHB).md`.
+- Monsters can get a statblock for the **Fantasy Statblocks** plugin (an import option).
 
 ---
 
-## 4. Karta postaci
+## 4. Character sheet
 
-### 4.1. Tworzenie postaci
+### 4.1. Creating a character
 
-**Jedna postać = jedna notatka.** Komenda **Wstaw szablon karty postaci** wstawia gotowy blok — zmień w nim wartości. Najkrótsza postać:
+**One character = one note.** There are three ways to start:
+
+- **New character (blank sheet in a new note)** — enter a name, class and level, and the sheet picks the Hit Die, HP, spellcasting ability and spell slots for you,
+- **Insert blank character sheet** — in the note that is already open (the name comes from the note title),
+- **Insert example character (Mira, cleric)** — a filled-in character to see how the sheet works.
+
+Then click **Edit** on the sheet (see [Editing](#42-editing-without-yaml)) — or, if you prefer, change the values in the block directly. A short filled-in character looks like this:
 
 ````markdown
 ```character
-name: Mira z Doliny
-class: Kleryczka
+name: Mira of the Vale
+class: Cleric
 level: 3
 ac: 16
 hp_max: 24
@@ -121,195 +127,219 @@ inventory: [Mace, Shield, Potion of Healing]
 ```
 ````
 
-- **Sama nazwa wystarczy:** czary i przedmioty z kompendium stają się linkami, a poziom, szkoła, waga czy obrażenia uzupełniają się same. To, co wpiszesz ręcznie, ma pierwszeństwo.
-- **Podpowiedzi:** podczas pisania pod `spells:`, `inventory:` i `attacks:` edytor podpowiada nazwy z kompendium.
-- Pełna lista pól: [Ściąga](#8-ściąga-pola-bloku-character).
+- **+ Add spell / + Add item** (in the Spells and Inventory sections) — search the compendium and click; the spell goes on your list, and an item you already have gets +1 quantity. You can also type a name that isn't in the compendium. The Spells section shows for characters with `spellcasting`.
+- **A name is enough:** spells and items from the compendium become links, and level, school, weight or damage fill in automatically. Anything you write yourself takes priority.
+- **Suggestions:** while typing under `spells:`, `inventory:` and `attacks:`, the editor suggests names from the compendium.
+- Full field list: [Cheat sheet](#8-cheat-sheet-character-block-fields).
 
-### 4.2. Gra przy stole
+### 4.2. Editing without YAML
 
-Karta **nie rzuca kośćmi** — rzucasz przy stole, a na karcie notujesz wynik, jak ołówkiem:
+Click **Edit** in the sheet header (or run **Edit character sheet (current note)**). The sheet turns into a form:
 
-| Co | Jak |
+- **Header:** name, species, class, level, background, alignment, XP, party member.
+- **Combat:** AC, max HP, speed, Hit Dice, initiative bonus.
+- **Abilities:** scores with **−/+** (the modifier updates as you type) and saving throw proficiencies.
+- **Attacks, features, feats, custom fields:** one row per entry with **×** to remove and **+ Add …** for a new one.
+- **Spellcasting:** ability, slots per level, short-rest slots for warlocks.
+- **Spells and inventory:** level, always prepared, quantity, weight, notes.
+- **Proficiencies, personality, notes:** text fields.
+
+Nothing is written while you type — **Save** writes everything at once, **Cancel** throws the changes away. Saving only changes the values you edited: your `#` comments, field order and `{ … }` / `[ … ]` formatting in the block stay as they were.
+
+**Quick actions without edit mode:** every attack, spell, item and feature has a **⋯** menu (or right-click the row):
+
+- remove, with **Undo** in the notification that follows,
+- for items: quantity +1 / −1, and **Add as attack** for weapons — to-hit and damage use the right ability (Finesse → the higher of STR/DEX, ranged → DEX) as a formula, so they grow with your character,
+- for spells: always prepared on/off.
+
+### 4.3. At the table
+
+The sheet **doesn't roll dice** — you roll at the table and note the result on the sheet, like with a pencil:
+
+| What | How |
 |---|---|
-| PW i PW tymczasowe | wpisz liczbę w pole; pasek pokazuje stan |
-| Tymczasowe maksimum PW | pole **Maks. PW tymczasowo**, np. `5` po *Aid* albo `-7` po wyssaniu życia; kończy się po długim odpoczynku |
-| Sloty czarów, kości wytrzymałości, użycia zdolności i atutów, rzuty przeciw śmierci, inspiracja | kliknij kratkę — zaznacza do niej włącznie, ponowne kliknięcie odznacza |
-| Przygotowane czary | checkbox przy czarze; **Tylko przygotowane** chowa resztę |
-| Biegłość w umiejętności | klik w kropkę: ○ brak → ● biegłość → ◆ ekspertyza |
-| Stany | wpisz po przecinku, np. `poisoned, prone` |
-| Monety | wpisz ilości w pola |
-| Ekwipunek | checkboxy **Założony** i **Dostrojony**; karta liczy wagę i dostrojenia (maks. 3) |
+| HP and temporary HP | type a number in the field; the bar shows the state |
+| Temporary max HP | the **Temp. max HP** field, e.g. `5` after *Aid* or `-7` after life drain; resets on a long rest |
+| Spell slots, Hit Dice, feature and feat uses, death saves, inspiration | click a box — it ticks up to that box, clicking again unticks |
+| Prepared spells | the checkbox next to a spell; **Prepared only** hides the rest |
+| Skill proficiency | click the dot: ○ none → ● proficient → ◆ expertise |
+| Conditions | comma-separated, e.g. `poisoned, prone` |
+| Coins | type amounts into the fields |
+| Inventory | **Equipped** and **Attuned** checkboxes; the sheet sums up weight and attunements (max 3) |
 
-Modyfikatory, premia z biegłości, rzuty obronne, umiejętności, pasywna percepcja, ST i atak czarem liczą się same.
+Modifiers, proficiency bonus, saving throws, skills, passive Perception, spell save DC and spell attack calculate themselves.
 
-### 4.3. Odpoczynki
+### 4.4. Rests
 
-Przyciski w nagłówku karty albo komendy **Krótki / Długi odpoczynek (bieżąca postać)**.
+Buttons in the sheet header, or the commands **Short rest / Long rest (current character)**.
 
-**Krótki odpoczynek** otwiera okno: wpisz, ile kości wytrzymałości wydajesz i ile PW odzyskałeś (rzucasz przy stole). Plugin odhaczy kości i doda PW.
+A **short rest** opens a window: enter how many Hit Dice you spend and how many HP you regained (you roll at the table). The plugin ticks off the dice and adds the HP.
 
-| Co się odnawia | Krótki | Długi |
+| What recharges | Short | Long |
 |---|---|---|
-| Zdolności i atuty z `recharge: short` | ✓ | ✓ |
-| Zdolności i atuty z `recharge: long` lub bez `recharge` | — | ✓ |
-| Własne liczniki z `recharge: short` | ✓ | ✓ |
-| Własne liczniki z `recharge: long` | — | ✓ |
-| Sloty czarów | tylko z `spellcasting.recharge: short` (czarnoksiężnik) | ✓ |
-| Kości wytrzymałości | wydajesz | wraca połowa |
-| PW | + wpisana wartość | pełne |
-| Tymczasowe maksimum PW, PW tymczasowe, rzuty przeciw śmierci | zostają | kończą się |
+| Features and feats with `recharge: short` | ✓ | ✓ |
+| Features and feats with `recharge: long` or no `recharge` | — | ✓ |
+| Custom counters with `recharge: short` | ✓ | ✓ |
+| Custom counters with `recharge: long` | — | ✓ |
+| Spell slots | only with `spellcasting.recharge: short` (warlock) | ✓ |
+| Hit Dice | you spend them | half come back |
+| HP | + the amount you enter | full |
+| Temporary max HP, temporary HP, death saves | stay | reset |
 
-Stanów żaden odpoczynek nie zdejmuje.
+No rest removes conditions.
 
-### 4.4. Zdolności, atuty i własne pola
+### 4.5. Features, feats and custom fields
 
 ```yaml
 features:
-  - name: Ukierunkowanie boskości
-    desc: Odpędzanie nieumarłych.
+  - name: Channel Divinity
+    desc: Turn Undead.
     uses: 1
     recharge: short
 custom:
-  - id: laska
-    name: Łaska bogini
+  - id: grace
+    name: Goddess's Grace
     type: counter      # counter | number | text | list | check
     max: 3
-    recharge: long     # bez recharge licznik nie resetuje się nigdy (np. punkty kampanii)
+    recharge: long     # without recharge, a counter never resets (e.g. campaign points)
 ```
 
-### 4.5. Formuły `{{ }}` — wartości, które rosną z postacią
+### 4.6. `{{ }}` formulas — values that grow with your character
 
-Zamiast przeliczać przy awansie, wpisz formułę — karta pokaże wynik:
+Instead of recalculating on level-up, write a formula — the sheet shows the result:
 
 ```yaml
 features:
-  - name: Inspiracja bardów
+  - name: Bardic Inspiration
     uses: "{{max(1, mod.cha)}}"
-    desc: Sojusznik dodaje k6 do rzutu. ST {{spell_dc}}.
+    desc: An ally adds a d6 to a roll. DC {{spell_dc}}.
 attacks:
-  - name: Broń paktu
-    damage: 1k8{{+mod.cha}}
+  - name: Pact Weapon
+    damage: 1d8{{+mod.cha}}
 ```
 
-| Zapis | Wynik |
+| Written | Result |
 |---|---|
-| `ST {{spell_dc}}` | `ST 13` |
-| `1k8{{+mod.wis}}` | `1k8+3` |
-| `{{scale(level, 1:1, 5:2, 11:3, 17:4)}}k10` | `1k10`, od 5. poziomu `2k10` |
-| `{{5 * prof}} stóp` | `10 stóp` |
-| `{{passive @Mira}}` | wartość innej postaci — działa w każdej notatce, np. w notatce sesji |
+| `DC {{spell_dc}}` | `DC 13` |
+| `1d8{{+mod.wis}}` | `1d8+3` |
+| `{{scale(level, 1:1, 5:2, 11:3, 17:4)}}d10` | `1d10`, `2d10` from level 5 |
+| `{{5 * prof}} feet` | `10 feet` |
+| `{{passive @Mira}}` | another character's value — works in any note, e.g. a session note |
 
-Zmienne: `level`, `prof`, `str`…`cha`, `mod.str`…`mod.cha`, `save.<cecha>`, `skill.<umiejętność>`, `passive`, `ac`, `hp_max`, `mod.spell`, `spell_dc`, `spell_attack`, `custom.<id>`. Po wpisaniu `{{` edytor podpowiada.
+Variables: `level`, `prof`, `str`…`cha`, `mod.str`…`mod.cha`, `save.<ability>`, `skill.<skill>`, `passive`, `ac`, `hp_max`, `mod.spell`, `spell_dc`, `spell_attack`, `custom.<id>`. Type `{{` and the editor suggests them.
 
-**Uwaga:** formułę na początku wartości ujmij w cudzysłów: `uses: "{{prof}}"`. Błędna formuła pokaże się na czerwono, reszta karty działa dalej.
+**Note:** put a formula at the start of a value in quotes: `uses: "{{prof}}"`. A broken formula shows in red; the rest of the sheet keeps working.
 
-### 4.6. Własny układ karty
+### 4.7. Your own sheet layout
 
-Kartę tworzą **sekcje**, które możesz wybrać, ukryć albo rozłożyć po notatce.
+The sheet is made of **sections** you can pick, hide or spread around the note.
 
 ```yaml
 sheet:
-  show: [header, combat, abilities, skills]   # tylko te sekcje
-  hide: [attacks]                             # albo: wszystko poza tymi
+  show: [header, combat, abilities, skills]   # only these sections
+  hide: [attacks]                             # or: everything except these
   layout: compact                             # full | compact
 ```
 
-Fragment karty w innym miejscu notatki albo w innej notatce — blok ` ```cs `:
+Part of the sheet elsewhere in the note, or in another note — a ` ```cs ` block:
 
 ````markdown
 ```cs
-show: [inventory, coins]                # postać z tej notatki
+show: [inventory, coins]                # the character from this note
 ```
 
 ```cs
-character: "[[Mira z Doliny]]"          # inna postać, np. w notatce sesji
+character: "[[Mira of the Vale]]"       # another character, e.g. in a session note
 show: [hp, spells]
 ```
 ````
 
-Filtry: `spells: { prepared_only: true }`, `inventory: { equipped_only: true }`, `skills: [religion, insight]`. Własne zestawy sekcji (np. `walka: hp, combat, attacks`) ustawisz w ustawieniach i użyjesz jako `show: walka`.
+Filters: `spells: { prepared_only: true }`, `inventory: { equipped_only: true }`, `skills: [religion, insight]`. You can define your own section presets in the settings (e.g. `fight: hp, combat, attacks`) and use them as `show: fight`.
 
-**Sekcje:** `header`, `combat`, `hp`, `ac`, `passive`, `conditions`, `abilities`, `saves`, `skills`, `attacks`, `spellcasting`, `spells`, `inventory`, `coins`, `features`, `feats`, `proficiencies`, `personality`, `notes`, `custom`, `custom.<id>`.
-
----
-
-## 5. Walka
-
-Otwórz **tracker inicjatywy** ikoną **mieczy** na lewym pasku (albo komendą **Otwórz tracker inicjatywy**).
-
-1. **Dodaj uczestników:**
-   - **Dodaj postać** — wybierz notatkę postaci (albo przycisk **Do walki** na karcie),
-   - **Dodaj drużynę** — wszystkie postacie z `party: true`,
-   - **Dodaj potwora z kompendium** — formularz wypełni się sam (nazwa, premia do inicjatywy, PW, KP),
-   - **Dodaj potwory** — ręcznie: nazwa, liczba, premia do inicjatywy, PW (liczba albo np. `2d6` — każdy potwór dostaje osobny rzut).
-2. **Rzuć inicjatywę wszystkim** albo **tylko brakującym** — wynik możesz poprawić ręcznie, jeśli gracze rzucają sami.
-3. **Następna / Poprzednia tura** — tracker pokazuje, czyja jest tura, i liczy rundy.
-4. **Obrażenia i leczenie:** wpisz wartość i kliknij **−** albo **+**. Obrażenia najpierw zdejmują PW tymczasowe, leczenie nie przekracza maksimum.
-5. PW postaci zapisują się w ich notatkach — karta i tracker zawsze pokazują to samo. Nazwa potwora otwiera jego notatkę z kompendium.
-6. **Wyczyść walkę** kończy starcie. Stan walki przetrwa zamknięcie Obsidiana.
+**Sections:** `header`, `combat`, `hp`, `ac`, `passive`, `conditions`, `abilities`, `saves`, `skills`, `attacks`, `spellcasting`, `spells`, `inventory`, `coins`, `features`, `feats`, `proficiencies`, `personality`, `notes`, `custom`, `custom.<id>`.
 
 ---
 
-## 6. Drużyna i panel boczny
+## 5. Combat
 
-- **Panel karty postaci** (ikona **postaci** na lewym pasku) pokazuje ostatnio otwartą postać. **Pinezka** przypina wybraną postać na stałe — wygodne, gdy grasz i jednocześnie piszesz notatki z sesji.
-- **Tabela drużyny dla MG** — w dowolnej notatce:
+Open the **initiative tracker** with the **swords** icon in the left ribbon (or the **Open initiative tracker** command).
+
+1. **Add participants:**
+   - **Add character** — pick a character note (or use the **To combat** button on a sheet),
+   - **Add party** — all characters with `party: true`,
+   - **Add monster from compendium** — the form fills itself in (name, initiative bonus, HP, AC),
+   - **Add monsters** — manually: name, count, initiative bonus, HP (a number or e.g. `2d6` — each monster gets its own roll).
+2. **Roll initiative for everyone** or **only for those missing it** — you can correct results by hand if players roll themselves.
+3. **Next / Previous turn** — the tracker shows whose turn it is and counts rounds.
+4. **Damage and healing:** enter a value and click **−** or **+**. Damage takes temporary HP first, healing doesn't go above the maximum.
+5. Character HP is saved in their notes — the sheet and the tracker always show the same. A monster's name opens its compendium note.
+6. **Clear encounter** ends the fight. The encounter survives closing Obsidian.
+
+---
+
+## 6. Party and side panel
+
+- The **character sheet panel** (the **person** icon in the left ribbon) shows the last opened character. The **pin** keeps a chosen character there — handy when you play and write session notes at the same time.
+- **A party table for the GM** — in any note:
 
   ````markdown
   ```cs
-  party: true            # albo characters: ["[[Mira]]", "[[Thorin]]"]
-  show: drużyna          # kolumny z zestawu „drużyna” w ustawieniach
+  party: true            # or characters: ["[[Mira]]", "[[Thorin]]"]
+  show: party            # columns from the "party" preset in the settings
   ```
   ````
 
 ---
 
-## 7. Ustawienia
+## 7. Settings
 
-**Ustawienia → D&D Character Sheet:**
+**Settings → D&D Character Sheet:**
 
-- **Karta postaci:** domyślne sekcje, zestawy sekcji, układ pełny/kompaktowy, opcjonalnie **rzuty kośćmi po kliknięciu** (domyślnie wyłączone — karta „papierowa”).
-- **Kompendium:** pobieranie materiałów, Biblioteka 5etools (i czy pokazywać jej ikonę na lewym pasku), kreator homebrew, domyślne źródło homebrew, folder kompendium, linkowanie materiałów z karty, co robić z istniejącymi notatkami, obrazy, bloki statblock, liczba wpisów w kompendium.
+- **Character sheet:** default sections, section presets, full/compact layout, hiding sheet state in note properties, optionally **roll dice on click** (off by default — a "paper" sheet).
+- **Compendium:** importing content, the 5etools Library (and whether its icon shows in the left ribbon), the homebrew creator, default homebrew source, compendium folder, linking entries from the sheet, what to do with existing notes, images, statblocks, how many entries the compendium has.
 
-Plugin łączy się z internetem tylko wtedy, gdy klikniesz **Wczytaj listę**, **Pobierz**, **Połącz** lub **Importuj**.
+The plugin only goes online when you click **Load list**, **Import** or **Connect**.
 
 ---
 
-## 8. Ściąga: pola bloku `character`
+## 8. Cheat sheet: `character` block fields
 
-| Pole | Co wpisać |
+| Field | What to write |
 |---|---|
-| `name`, `race`, `class`, `level`, `background`, `alignment`, `xp` | podstawowe dane |
-| `ac`, `hp_max`, `speed`, `initiative_bonus` | walka |
-| `hit_dice` | np. `3d8` |
+| `name`, `race`, `class`, `level`, `background`, `alignment`, `xp` | basic info |
+| `ac`, `hp_max`, `speed`, `initiative_bonus` | combat |
+| `hit_dice` | e.g. `3d8` |
 | `stats` | `{ str: 10, dex: 12, con: 14, int: 10, wis: 16, cha: 13 }` |
-| `saves`, `skills`, `expertise` | biegłości, np. `skills: [insight, religion]` (albo klikaj kropki na karcie) |
-| `attacks` | `name`, `ability` (domyślnie `str`), `bonus`, `damage`, `notes`, `proficient: false` |
-| `spellcasting` | `ability`, `slots` (np. `{ 1: 4, 2: 2 }`), `recharge: short` dla czarnoksiężnika |
-| `spells` | sama nazwa albo `name`, `level`, `prepared`, `always`, `damage`, `concentration`, `ritual`, `notes` |
-| `inventory` | sama nazwa albo `name`, `qty`, `weight`, `equipped`, `attuned`, `notes` |
+| `saves`, `skills`, `expertise` | proficiencies, e.g. `skills: [insight, religion]` (or click the dots on the sheet) |
+| `attacks` | `name`, `ability` (default `str`), `bonus`, `damage`, `notes`, `proficient: false` |
+| `spellcasting` | `ability`, `slots` (e.g. `{ 1: 4, 2: 2 }`), `recharge: short` for warlocks |
+| `spells` | a name, or `name`, `level`, `prepared`, `always`, `damage`, `concentration`, `ritual`, `notes` |
+| `inventory` | a name, or `name`, `qty`, `weight`, `equipped`, `attuned`, `notes` |
 | `features`, `feats` | `name`, `desc`, `uses`, `recharge: short \| long` |
-| `coins` | monety na start: `{ gp: 15, sp: 4 }` |
+| `coins` | starting coins: `{ gp: 15, sp: 4 }` |
 | `proficiencies` | `armor`, `weapons`, `tools`, `languages` |
 | `personality` | `traits`, `ideals`, `bonds`, `flaws` |
-| `custom` | własne pola: `id`, `name`, `type`, `max`, `recharge` |
-| `party` | `true` — postać należy do drużyny (tracker, tabela drużyny) |
-| `sheet` | układ karty: `show`, `hide`, `layout` i filtry |
+| `custom` | custom fields: `id`, `name`, `type`, `max`, `recharge` |
+| `party` | `true` — the character is in the party (tracker, party table) |
+| `sheet` | sheet layout: `show`, `hide`, `layout` and filters |
 
-Umiejętności: `acrobatics, animal_handling, arcana, athletics, deception, history, insight, intimidation, investigation, medicine, nature, perception, performance, persuasion, religion, sleight_of_hand, stealth, survival`.
-
----
-
-## 9. Częste problemy
-
-- **Widzę tekst zamiast karty** — wyjdź kursorem poza blok ` ```character ` albo przełącz na tryb czytania.
-- **„Błąd w YAML karty postaci”** — sprawdź wcięcia (spacje, nie tabulatory) i dwukropki. Wartość zaczynającą się od `{{` ujmij w cudzysłów.
-- **Czar nie zamienia się w link** — sprawdź pisownię albo dopisz nazwę do `aliases` w notatce czaru. Kompendium musi być w folderze z ustawień.
-- **Biblioteka 5etools nie łączy się z adresem online** — strona może blokować automatyczne pobieranie. Użyj pliku ZIP.
-- **Brak obrazów po imporcie 5etools** — podaj **adres obrazów** przy źródle (Biblioteka → **Zmień źródło**).
-- **D&D Beyond** — nie jest obsługiwane, bo nie ma publicznego API.
-- **Gdzie są moje dane?** Stałe dane postaci są w bloku ` ```character `, a to, co zmieniasz podczas gry (PW, sloty, monety…), we frontmatterze notatki pod kluczem `cs`. Obie rzeczy zostają w Twojej notatce.
+Skills: `acrobatics, animal_handling, arcana, athletics, deception, history, insight, intimidation, investigation, medicine, nature, perception, performance, persuasion, religion, sleight_of_hand, stealth, survival`.
 
 ---
 
-Informacje dla twórców (budowanie, testy, struktura kodu): [CLAUDE.md](CLAUDE.md).
+## 9. Troubleshooting
+
+- **I see text instead of a sheet** — move the cursor out of the ` ```character ` block or switch to reading view.
+- **"YAML error in the character sheet"** — check indentation (spaces, not tabs) and colons. Put a value starting with `{{` in quotes.
+- **A "Properties" panel appears above the character note** — that's the saved game state (HP, slots, coins). It's hidden by default; see **Hide sheet state in note properties** in the settings.
+- **Unsaved changes** — while a character is in edit mode, the sheet shows an **Editing** bar everywhere it appears. Click **Save** or **Cancel**; closing the note keeps the draft until you do (it is lost when Obsidian closes).
+- **A spell doesn't turn into a link** — check the spelling or add the name to `aliases` in the spell note. The compendium must be in the folder set in the settings.
+- **The 5etools Library can't connect to an online address** — the site may block automated downloads. Use a ZIP file.
+- **No images after a 5etools import** — check the **image address** for the source (Library → **Change source**). After fixing it, import the books again with **Update**.
+- **D&D Beyond** — not supported, because it has no public API.
+- **Where is my data?** Your character's fixed data is in the ` ```character ` block, and what changes during play (HP, slots, coins…) is in the note frontmatter under the `cs` key. Both stay in your note.
+- **Notes from older versions** of the plugin (with Polish markers and headings) keep working; **Update** converts them to the current format.
+
+---
+
+Developer notes (building, tests, code structure): [CLAUDE.md](CLAUDE.md).

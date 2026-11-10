@@ -4,21 +4,35 @@ import type { SectionDef } from "./types";
 
 /** Dopisek „(krótki odp.)” / „(długi odp.)” przy liczniku, który odnawia odpoczynek. */
 function rechargeNote(parent: HTMLElement, recharge: RestKind | undefined) {
-	if (recharge) parent.createSpan({ text: recharge === "short" ? " (krótki odp.)" : " (długi odp.)", cls: "cs-label" });
+	if (recharge) parent.createSpan({ text: recharge === "short" ? " (short rest)" : " (long rest)", cls: "cs-label" });
 }
 
 /* ---------------- zdolności i atuty (z licznikami użyć) ---------------- */
 
 const featName = (f: Feature) => (typeof f === "string" ? f : f.name);
 
-function featureList(el: HTMLElement, c: SheetCtx, list: Feature[], compact: boolean) {
-	if (!list.length) return void el.setText("—");
+function featureList(el: HTMLElement, c: SheetCtx, key: "features" | "feats", compact: boolean) {
+	const list: Feature[] = c.data[key] ?? [];
+	const noun = key === "features" ? "feature" : "feat";
+	if (!list.length) {
+		if (compact) return void el.setText("—");
+		el.createDiv({ text: key === "features" ? "No features." : "No feats.", cls: "cs-empty" });
+		const add = el.createEl("button", { text: `+ Add ${noun}`, cls: "cs-btn cs-add" });
+		return void c.on(add, "click", () => c.edit((d) => ({ ...d, [key]: [...(d[key] ?? []), { name: "" }] })));
+	}
 	if (compact) return void el.setText(list.map(featName).join(", "));
 	const ul = el.createEl("ul", { cls: "cs-features" });
-	for (const f of list) {
+	for (const [index, f] of list.entries()) {
 		const li = ul.createEl("li");
+		// Menu „⋯”: edycja i usunięcie (z „Undo”)
+		const menu = () =>
+			c.rowMenu(li, [
+				{ title: `Edit ${key}`, icon: "pencil", run: () => c.edit() },
+				{ title: `Remove ${featName(f)}`, icon: "trash-2", warning: true, run: () => c.changeWithUndo(`Removed ${noun}: ${featName(f)}.`, (d) => ({ ...d, [key]: (d[key] ?? []).filter((_, i) => i !== index) })) },
+			], li);
 		if (typeof f === "string") {
 			c.markdown(f, li.createSpan({ cls: "cs-inline-md" }));
+			menu();
 			continue;
 		}
 		li.createEl("strong", { text: f.name });
@@ -29,40 +43,41 @@ function featureList(el: HTMLElement, c: SheetCtx, list: Feature[], compact: boo
 			const max = Math.min(uses.value, 20);
 			const used = Math.min(max, c.state.uses?.[f.name] ?? 0);
 			li.appendText(" ");
-			c.checkboxes(li, max, used, (n) => c.updateState((s) => void (s.uses = { ...(s.uses ?? {}), [f.name]: n })), `${f.name} — użycie`);
+			c.checkboxes(li, max, used, (n) => c.updateState((s) => void (s.uses = { ...(s.uses ?? {}), [f.name]: n })), `${f.name} — use`);
 			rechargeNote(li, f.recharge);
 		}
 		if (f.desc) {
 			li.appendText(" — ");
 			c.markdown(f.desc, li.createSpan({ cls: "cs-inline-md" }));
 		}
+		menu();
 	}
 }
 
 export const features: SectionDef = {
 	id: "features",
-	label: "Zdolności",
+	label: "Features",
 	empty: (c) => !c.data.features?.length,
-	render: (el, c) => featureList(el, c, c.data.features ?? [], false),
-	compact: (el, c) => featureList(el, c, c.data.features ?? [], true),
+	render: (el, c) => featureList(el, c, "features", false),
+	compact: (el, c) => featureList(el, c, "features", true),
 };
 
 export const feats: SectionDef = {
 	id: "feats",
-	label: "Atuty",
+	label: "Feats",
 	empty: (c) => !c.data.feats?.length,
-	render: (el, c) => featureList(el, c, c.data.feats ?? [], false),
-	compact: (el, c) => featureList(el, c, c.data.feats ?? [], true),
+	render: (el, c) => featureList(el, c, "feats", false),
+	compact: (el, c) => featureList(el, c, "feats", true),
 };
 
 /* ---------------- biegłości i osobowość ---------------- */
 
 const asText = (v: string | string[] | undefined) => (Array.isArray(v) ? v.join(", ") : v ?? "");
-const PROFS: [string, string][] = [["armor", "Pancerze"], ["weapons", "Broń"], ["tools", "Narzędzia"], ["languages", "Języki"]];
+const PROFS: [string, string][] = [["armor", "Armor"], ["weapons", "Weapons"], ["tools", "Tools"], ["languages", "Languages"]];
 
 export const proficiencies: SectionDef = {
 	id: "proficiencies",
-	label: "Biegłości",
+	label: "Proficiencies",
 	empty: (c) => !c.data.proficiencies,
 	render(el, c) {
 		const p = c.data.proficiencies ?? {};
@@ -82,11 +97,11 @@ export const proficiencies: SectionDef = {
 	},
 };
 
-const PERSONALITY: [string, string][] = [["traits", "Cechy charakteru"], ["ideals", "Ideały"], ["bonds", "Więzi"], ["flaws", "Wady"]];
+const PERSONALITY: [string, string][] = [["traits", "Personality traits"], ["ideals", "Ideals"], ["bonds", "Bonds"], ["flaws", "Flaws"]];
 
 export const personality: SectionDef = {
 	id: "personality",
-	label: "Osobowość",
+	label: "Personality",
 	empty: (c) => !c.data.personality,
 	render(el, c) {
 		const p = (c.data.personality ?? {}) as Record<string, string | undefined>;
@@ -101,7 +116,7 @@ export const personality: SectionDef = {
 
 export const notes: SectionDef = {
 	id: "notes",
-	label: "Notatki",
+	label: "Notes",
 	empty: (c) => !c.data.notes,
 	render(el, c) {
 		if (c.data.notes) c.markdown(c.data.notes, el.createDiv({ cls: "cs-notes" }));
@@ -160,7 +175,7 @@ export function renderCustomField(el: HTMLElement, c: SheetCtx, f: CustomField, 
 		default: {
 			const input = row.createEl("input", { cls: "cs-text", attr: { type: "text", "aria-label": f.name } });
 			input.value = Array.isArray(v) ? v.join(", ") : typeof v === "string" ? v : "";
-			if (f.type === "list") input.placeholder = "po przecinku";
+			if (f.type === "list") input.placeholder = "comma-separated";
 			c.on(input, "change", () =>
 				saveCustom(c, f.id, f.type === "list" ? input.value.split(",").map((x) => x.trim()).filter(Boolean) : input.value.trim())
 			);
@@ -170,7 +185,7 @@ export function renderCustomField(el: HTMLElement, c: SheetCtx, f: CustomField, 
 
 export const customAll: SectionDef = {
 	id: "custom",
-	label: "Własne pola",
+	label: "Custom fields",
 	empty: (c) => !c.data.custom?.length,
 	render(el, c) {
 		for (const f of c.data.custom ?? []) renderCustomField(el, c, f, false);
@@ -190,7 +205,7 @@ export function customOne(id: string): SectionDef {
 		render(el, c) {
 			const f = find(c);
 			if (f) renderCustomField(el, c, f, false, false);
-			else el.createDiv({ text: `Postać nie ma pola „${id}” (dodaj je w bloku character pod custom).`, cls: "cs-empty" });
+			else el.createDiv({ text: `This character has no field "${id}" (add it under custom in the character block).`, cls: "cs-empty" });
 		},
 		compact(el, c) {
 			const f = find(c);

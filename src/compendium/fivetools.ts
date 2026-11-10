@@ -760,7 +760,7 @@ export function detect(o: Obj, hint?: MaterialType, fileLabel = "plik"): Raw | n
 			: url && /\/monsters\//.test(url) ? "monster"
 			: url && /\/(equipment|magic-items)\//.test(url) ? "item"
 			: hint ?? (o.hit_points !== undefined ? "monster" : o.casting_time !== undefined ? "spell" : o.equipment_category !== undefined ? "item" : undefined);
-		return kind ? { format: "dnd5eapi", kind, obj: o, source: "srd-2014", sourceName: "SRD 5.1 (zasady 2014)" } : null;
+		return kind ? { format: "dnd5eapi", kind, obj: o, source: "srd-2014", sourceName: "SRD 5.1 (2014 rules)" } : null;
 	}
 	// Open5e: obiekt z polem document
 	if (isObj(o.document)) {
@@ -879,7 +879,7 @@ export function createFiveTools(io: Io): Provider {
 			seenFiles.add(file);
 			let json: unknown;
 			try {
-				onProgress?.(`Wczytuję ${file.split("/").pop()}…`);
+				onProgress?.(`Reading ${file.split("/").pop()}…`);
 				json = await load(file);
 			} catch (e) {
 				out.warnings.push(`${file.split("/").pop()}: ${(e as Error).message}`);
@@ -902,14 +902,14 @@ export function createFiveTools(io: Io): Provider {
 
 	return {
 		id: "5etools",
-		label: "Pliki JSON (5etools i inne formaty)",
+		label: "JSON files (5etools and other formats)",
 		defaultUrl: "",
 		urlHint:
-			"Adresy URL, pliki albo foldery w vaulcie, po jednym w linii. Format jest rozpoznawany sam: dane 5etools (także homebrew, pliki fluff z obrazami i index.json), eksporty Open5e i D&D 5e API. Każdy czar, przedmiot i potwór trafi do osobnej notatki. Pełne dane 5etools (cały folder data/ albo ZIP) wygodniej pobierzesz w Bibliotece 5etools.",
+			"URLs, files or vault folders, one per line. The format is detected automatically: 5etools data (including homebrew, fluff files with images and index.json), Open5e and D&D 5e API exports. Each spell, item and monster becomes its own note. Full 5etools data (the whole data/ folder or a ZIP) is easier to import with the 5etools Library.",
 		multiline: true,
 		materials: ["spell", "item", "monster"],
 		licenseNote:
-			"Dane 5etools zawierają treści z płatnych podręczników Wizards of the Coast. Wskazuj tylko własne pliki i wybieraj tylko książki, które posiadasz. Plugin sam niczego z 5etools nie pobiera.",
+			"5etools data contains content from paid Wizards of the Coast books. Only point to your own files and only pick books you own. The plugin never downloads anything from 5etools on its own.",
 
 		async listSources(url) {
 			const loaded = await loadAll(url);
@@ -924,9 +924,9 @@ export function createFiveTools(io: Io): Provider {
 				key,
 				name: c.name,
 				// Pliki z indeksu wczytujemy dopiero przy pobieraniu, więc licznik ich nie obejmuje
-				detail: `${c.n} wpisów · ${[...c.formats].join(", ")}${loaded.index.has(key) ? " + pliki z indeksu" : ""}`,
+				detail: `${c.n} entries · ${[...c.formats].join(", ")}${loaded.index.has(key) ? " + files from index" : ""}`,
 			}));
-			for (const key of loaded.index.keys()) if (!counts.has(key)) out.push({ key, name: key, detail: "z pliku indeksu" });
+			for (const key of loaded.index.keys()) if (!counts.has(key)) out.push({ key, name: key, detail: "from index file" });
 			if (!out.length && loaded.warnings.length) throw new Error(loaded.warnings.join("; "));
 			return out.sort((a, b) => a.key.localeCompare(b.key));
 		},
@@ -975,7 +975,7 @@ export function createFiveTools(io: Io): Provider {
 					warnings.push(`${r.obj.name}: ${(e as Error).message}`);
 				}
 			}
-			opts.onProgress(`Przygotowano ${entries.length} wpisów`);
+			opts.onProgress(`Prepared ${entries.length} entries`);
 			return { entries, warnings };
 		},
 	};

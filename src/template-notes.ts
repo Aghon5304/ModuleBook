@@ -116,7 +116,7 @@ class TemplateSpots extends MarkdownRenderChild {
 			const ch = file ? await load(file) : null;
 			if (file && (s.at !== undefined || ch)) this.watched.add(file.path);
 			if (s.at !== undefined && !ch) {
-				showError(s, file ? `„${s.at}” nie ma bloku character.` : `Nie znaleziono notatki postaci „${s.at}”.`);
+				showError(s, file ? `"${s.at}" has no character block.` : `Character note "${s.at}" not found.`);
 				continue;
 			}
 			if (!ch) {
@@ -143,7 +143,7 @@ function showFormula(s: Spot) {
 	if (err) return showError(s, err);
 	s.el.className = "cs-tpl-formula";
 	s.el.setText(formulaText(s));
-	s.el.setAttr("title", "Formuła — liczy się na karcie postaci, w podglądzie z karty albo z @Postać");
+	s.el.setAttr("title", "Formula — evaluated on a character sheet, in a preview from a sheet, or with @Character");
 }
 
 function showError(s: Spot, message: string) {
@@ -155,22 +155,22 @@ function showError(s: Spot, message: string) {
 /* ---------------- ściąga (kreator homebrew) ---------------- */
 
 const EXAMPLES: [string, string][] = [
-	["ST {{spell_dc}}", "ST czarów postaci"],
-	["1k8{{+mod.spell}}", "kość + modyfikator cechy czarów, ze znakiem (1k8+3, 1k8-1)"],
-	["{{scale(level, 1:1, 5:2, 11:3, 17:4)}}k10", "liczba kości rosnąca z poziomem"],
-	["{{max(1, mod.cha)}}", "co najmniej 1"],
-	["{{5 * prof}} stóp", "działania: + − * / (dzielenie w dół)"],
-	["{{passive @Mira}}", "wskazana postać — działa w każdej notatce"],
-	["\\{{tekst}}", "dosłownie {{tekst}}, bez liczenia"],
+	["DC {{spell_dc}}", "the character's spell save DC"],
+	["1d8{{+mod.spell}}", "die + spellcasting modifier, with sign (1d8+3, 1d8-1)"],
+	["{{scale(level, 1:1, 5:2, 11:3, 17:4)}}d10", "number of dice growing with level"],
+	["{{max(1, mod.cha)}}", "at least 1"],
+	["{{5 * prof}} feet", "operators: + − * / (division rounds down)"],
+	["{{passive @Mira}}", "a named character — works in any note"],
+	["\\{{text}}", "literally {{text}}, not evaluated"],
 ];
 
 /** Zwijana ściąga formuł {{ }} — w kreatorze homebrew pod opisem. */
 export function renderCheatSheet(parent: HTMLElement) {
 	const d = parent.createEl("details", { cls: "cs-tpl-help" });
-	d.createEl("summary", { text: "Formuły {{ }} w opisie — ściąga" });
+	d.createEl("summary", { text: "{{ }} formulas in the description — cheat sheet" });
 	d.createDiv({
 		cls: "cs-settings-info",
-		text: "Formuła liczy się dla postaci, na której karcie jest ten wpis (także w podglądzie po najechaniu z karty). Otwarta zwyczajnie notatka kompendium pokazuje samą formułę.",
+		text: "A formula is evaluated for the character whose sheet shows this entry (also in a hover preview from the sheet). A compendium note opened on its own shows the formula itself.",
 	});
 	const table = d.createEl("table", { cls: "cs-table" });
 	for (const [code, desc] of EXAMPLES) {

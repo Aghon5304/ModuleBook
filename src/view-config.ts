@@ -4,29 +4,46 @@
  */
 
 export const SECTION_LABELS: Record<string, string> = {
-	header: "Nagłówek",
-	combat: "Walka",
-	hp: "Punkty wytrzymałości",
-	ac: "KP",
-	passive: "Pasywna percepcja",
-	conditions: "Stany",
-	abilities: "Cechy",
-	saves: "Rzuty obronne",
-	skills: "Umiejętności",
-	attacks: "Ataki",
-	spellcasting: "Rzucanie czarów",
-	spells: "Czary",
-	inventory: "Ekwipunek",
-	coins: "Monety",
-	features: "Zdolności",
-	feats: "Atuty",
-	proficiencies: "Biegłości",
-	personality: "Osobowość",
-	notes: "Notatki",
-	custom: "Własne pola",
+	header: "Header",
+	combat: "Combat",
+	hp: "Hit points",
+	ac: "AC",
+	passive: "Passive Perception",
+	conditions: "Conditions",
+	abilities: "Abilities",
+	saves: "Saving throws",
+	skills: "Skills",
+	attacks: "Attacks",
+	spellcasting: "Spellcasting",
+	spells: "Spells",
+	inventory: "Inventory",
+	coins: "Coins",
+	features: "Features",
+	feats: "Feats",
+	proficiencies: "Proficiencies",
+	personality: "Personality",
+	notes: "Notes",
+	custom: "Custom fields",
 };
 
 export const SECTION_IDS = Object.keys(SECTION_LABELS);
+
+/** Dawne nazwy domyślnych zestawów → obecne. */
+export const LEGACY_PRESETS: Record<string, string> = { walka: "fight", statystyki: "stats", czary: "magic", "drużyna": "party" };
+
+/**
+ * Migracja zapisanych zestawów: dawny zestaw o polskiej nazwie zastępuje nowy domyślny
+ * (zachowuje zmiany użytkownika), a polska nazwa dalej działa jako alias w `show`.
+ */
+export function migratePresets(saved: Record<string, string[]>, defaults: Record<string, string[]>): Record<string, string[]> {
+	const out: Record<string, string[]> = { ...defaults };
+	for (const [k, v] of Object.entries(saved)) {
+		const renamed = LEGACY_PRESETS[k.toLowerCase()];
+		if (renamed) out[renamed] = v;
+		else out[k] = v;
+	}
+	return out;
+}
 
 export type Layout = "full" | "compact";
 
@@ -57,11 +74,13 @@ function expand(tokens: string[], presets: Record<string, string[]>, errors: str
 	const out: string[] = [];
 	for (const raw of tokens) {
 		const t = raw.trim();
-		const presetKey = Object.keys(presets).find((k) => k.toLowerCase() === t.toLowerCase());
+		// Stare (polskie) nazwy zestawów z notatek sprzed tłumaczenia działają dalej
+		const wanted = LEGACY_PRESETS[t.toLowerCase()] && !presets[t] ? LEGACY_PRESETS[t.toLowerCase()] : t;
+		const presetKey = Object.keys(presets).find((k) => k.toLowerCase() === wanted.toLowerCase());
 		if (presetKey && depth < 3) out.push(...expand(presets[presetKey], presets, errors, depth + 1));
 		else if (SECTION_LABELS[t.toLowerCase()]) out.push(t.toLowerCase());
 		else if (/^custom\.[\w-]+$/i.test(t)) out.push(`custom.${t.slice(7)}`);
-		else errors.push(`Nieznana sekcja lub zestaw „${t}”.`);
+		else errors.push(`Unknown section or preset "${t}".`);
 	}
 	return out;
 }
@@ -80,7 +99,7 @@ export function resolveView(
 	const unique = [...new Set(ids)].filter((id) => !hidden.has(id));
 
 	const layout: Layout = c.layout === "compact" || c.layout === "full" ? c.layout : defaultLayout;
-	if (c.layout !== undefined && c.layout !== "compact" && c.layout !== "full") errors.push(`Nieznany układ „${String(c.layout)}” — dostępne: full, compact.`);
+	if (c.layout !== undefined && c.layout !== "compact" && c.layout !== "full") errors.push(`Unknown layout "${String(c.layout)}" — available: full, compact.`);
 
 	const filters: ViewFilters = {};
 	if (c.skills !== undefined) filters.skills = toList(c.skills).map((s) => s.toLowerCase());
@@ -91,7 +110,7 @@ export function resolveView(
 		};
 	if (isObj(c.inventory)) filters.inventory = { equipped_only: c.inventory.equipped_only === true };
 
-	if (errors.length) errors.push(`Dostępne sekcje: ${SECTION_IDS.join(", ")}${Object.keys(presets).length ? `; zestawy: ${Object.keys(presets).join(", ")}` : ""}; własne pola: custom.<id>.`);
+	if (errors.length) errors.push(`Available sections: ${SECTION_IDS.join(", ")}${Object.keys(presets).length ? `; presets: ${Object.keys(presets).join(", ")}` : ""}; custom fields: custom.<id>.`);
 	return { ids: unique, layout, filters, errors };
 }
 

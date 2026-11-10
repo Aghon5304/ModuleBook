@@ -5,8 +5,7 @@
  */
 import {
 	CompendiumEntry,
-	GEN_END,
-	GEN_START,
+	findGenerated,
 	MaterialType,
 	NamedText,
 	arr,
@@ -19,7 +18,7 @@ import {
 	str,
 } from "./common";
 
-export const HOMEBREW_TAG = "kompendium/homebrew";
+export const HOMEBREW_TAG = "compendium/homebrew";
 
 export interface HomebrewForm {
 	kind: MaterialType;
@@ -160,10 +159,10 @@ export const formatBonuses = (r: unknown) =>
 
 export function validateForm(f: HomebrewForm): string[] {
 	const errors: string[] = [];
-	if (!f.name.trim()) errors.push("Podaj nazwę.");
-	if (!f.source.trim()) errors.push("Podaj źródło (np. nazwę kampanii).");
-	if (f.kind === "spell" && (f.level < 0 || f.level > 9)) errors.push("Poziom czaru musi być od 0 do 9.");
-	if (f.kind === "monster" && f.stats.some((s) => !Number.isFinite(s) || s < 1 || s > 30)) errors.push("Wartości cech muszą być od 1 do 30.");
+	if (!f.name.trim()) errors.push("Enter a name.");
+	if (!f.source.trim()) errors.push("Enter a source (e.g. your campaign name).");
+	if (f.kind === "spell" && (f.level < 0 || f.level > 9)) errors.push("Spell level must be between 0 and 9.");
+	if (f.kind === "monster" && f.stats.some((s) => !Number.isFinite(s) || s < 1 || s > 30)) errors.push("Ability scores must be between 1 and 30.");
 	return errors;
 }
 
@@ -251,7 +250,7 @@ export function formToEntry(f: HomebrewForm, statblocks: boolean): CompendiumEnt
 		// monsterEntry nie ma pola desc — opis wstawiamy przed sekcjami (Cechy, Akcje…) albo przed źródłem
 		const desc = f.desc.trim();
 		if (desc) {
-			const at = [entry.body.indexOf("\n\n### "), entry.body.indexOf("\n\n## Opis"), entry.body.lastIndexOf("\n\n*Źródło: ")].filter((i) => i !== -1);
+			const at = [entry.body.indexOf("\n\n### "), entry.body.indexOf("\n\n## Description"), entry.body.lastIndexOf("\n\n*Source: ")].filter((i) => i !== -1);
 			const pos = Math.min(...at);
 			entry = { ...entry, body: `${entry.body.slice(0, pos)}\n\n${desc}${entry.body.slice(pos)}` };
 		}
@@ -265,12 +264,18 @@ export function formToEntry(f: HomebrewForm, statblocks: boolean): CompendiumEnt
 
 /** Wyciąga część generowaną (między znacznikami) z treści notatki. */
 export function generatedPart(noteText: string): string {
-	const s = noteText.indexOf(GEN_START);
-	const e = noteText.indexOf(GEN_END);
-	return s !== -1 && e > s ? noteText.slice(s + GEN_START.length, e).trim() : "";
+	const g = findGenerated(noteText);
+	return g ? noteText.slice(g.bodyStart, g.bodyEnd).trim() : "";
 }
 
+// Nagłówki sekcji — obecne angielskie i dawne polskie (notatki sprzed tłumaczenia)
 const SECTION_FIELDS: Record<string, keyof HomebrewForm> = {
+	"### Traits": "traits",
+	"### Actions": "actions",
+	"### Bonus Actions": "bonusActions",
+	"### Reactions": "reactions",
+	"### Legendary Actions": "legendary",
+	"## Description": "lore",
 	"### Cechy": "traits",
 	"### Akcje": "actions",
 	"### Akcje dodatkowe": "bonusActions",
@@ -343,18 +348,24 @@ export function entryToForm(kind: MaterialType, fm: Record<string, unknown>, gen
 			section = SECTION_FIELDS[c];
 			continue;
 		}
-		if (c.startsWith("# ") || c.startsWith("![[") || c.startsWith("|") || /^\*Źródło: .*\*$/.test(c) || /^\*Klasy: .*\*$/.test(c)) continue;
+		if (c.startsWith("# ") || c.startsWith("![[") || c.startsWith("![") || c.startsWith("|") || /^\*(Source|Źródło): .*\*$/.test(c) || /^\*(Classes|Klasy): .*\*$/.test(c)) continue;
 		if (/^\*[^*].*\*$/.test(c) && !c.includes("\n")) continue; // linia z poziomem/rodzajem
-		if (/^\*\*(Waga|Cena|Obrażenia):\*\*/.test(c)) {
+		// Linia faktów przedmiotu (angielskie i dawne polskie etykiety)
+		if (/^\*\*(AC|Damage|Range|Properties|Mastery|Requirements|Weight|Cost|KP|Waga|Cena|Obrażenia|Zasięg|Właściwości|Mistrzostwo|Wymagania):\*\*/.test(c)) {
 			if (kind === "item") {
-				const note = c.match(/\*\*Cena:\*\* ([^·]+)/);
+				const note = c.match(/\*\*(?:Cost|Cena):\*\* ([^·]+)/);
 				if (note && !f.cost) f.cost = note[1].trim();
 			}
 			continue;
 		}
-		if (/^\*\*(KP|HP|Szybkość|Inicjatywa)\*\*/.test(c) || /^\*\*(Rzuty obronne|Umiejętności|Podatności|Odporności|Niewrażliwość|Zmysły|Języki|Wyzwanie)\*\*/.test(c)) continue;
-		if (c.startsWith("**Na wyższych poziomach.** ")) {
-			f.higherLevel = c.slice("**Na wyższych poziomach.** ".length);
+		if (
+			/^\*\*(AC|HP|Speed|Initiative|KP|Szybkość|Inicjatywa)\*\*/.test(c) ||
+			/^\*\*(Saving Throws|Skills|Vulnerabilities|Resistances|Immunities|Senses|Languages|Challenge|Rzuty obronne|Umiejętności|Podatności|Odporności|Niewrażliwość|Zmysły|Języki|Wyzwanie)\*\*/.test(c)
+		)
+			continue;
+		const higher = c.match(/^\*\*(?:At Higher Levels|Na wyższych poziomach)\.\*\* /);
+		if (higher) {
+			f.higherLevel = c.slice(higher[0].length);
 			continue;
 		}
 		if (section) {
@@ -370,7 +381,7 @@ export function entryToForm(kind: MaterialType, fm: Record<string, unknown>, gen
 		else (f as unknown as Record<string, string>)[key] = formatNamedBlocks(parseNamedBlocks(text.replace(/\*{3}([^*]+?)\.\*{3}/g, "$1.")));
 	}
 	// Atunement: notatka w linii rodzaju przedmiotu „wymaga dostrojenia (…)”
-	const attune = generated.match(/wymaga dostrojenia \(([^)]*)\)/i);
+	const attune = generated.match(/(?:requires attunement|wymaga dostrojenia) \(([^)]*)\)/i);
 	if (attune) f.attunementNote = attune[1];
 	return f;
 }

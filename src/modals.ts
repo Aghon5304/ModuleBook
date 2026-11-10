@@ -9,7 +9,7 @@ import type { ShortRestInput } from "./types";
 export class CharacterSuggestModal extends FuzzySuggestModal<TFile> {
 	constructor(app: App, private files: TFile[], private onChoose: (file: TFile) => void) {
 		super(app);
-		this.setPlaceholder("Wybierz postać…");
+		this.setPlaceholder("Choose a character…");
 	}
 
 	getItems(): TFile[] {
@@ -29,7 +29,7 @@ export class CharacterSuggestModal extends FuzzySuggestModal<TFile> {
 export class MonsterSuggestModal extends FuzzySuggestModal<CompendiumHit> {
 	constructor(app: App, private hits: CompendiumHit[], private onChoose: (hit: CompendiumHit) => void) {
 		super(app);
-		this.setPlaceholder("Wybierz potwora z kompendium…");
+		this.setPlaceholder("Choose a monster from the compendium…");
 	}
 
 	getItems(): CompendiumHit[] {
@@ -57,40 +57,40 @@ export class MonsterModal extends Modal {
 
 	onOpen() {
 		const { contentEl } = this;
-		this.setTitle("Dodaj potwory");
+		this.setTitle("Add monsters");
 		const num = (v: string, fallback: number) => {
 			const n = parseInt(v, 10);
 			return Number.isNaN(n) ? fallback : n;
 		};
 
-		new Setting(contentEl).setName("Nazwa").addText((t) =>
+		new Setting(contentEl).setName("Name").addText((t) =>
 			t.setPlaceholder("Goblin").setValue(this.input.name).onChange((v) => (this.input.name = v.trim()))
 		);
-		new Setting(contentEl).setName("Liczba").addText((t) => {
+		new Setting(contentEl).setName("Count").addText((t) => {
 			t.inputEl.type = "number";
 			t.setValue("1").onChange((v) => (this.input.count = num(v, 1)));
 		});
 		new Setting(contentEl)
-			.setName("Premia do inicjatywy")
+			.setName("Initiative bonus")
 			.addText((t) => {
 				t.inputEl.type = "number";
 				t.setValue(String(this.input.initBonus)).onChange((v) => (this.input.initBonus = num(v, 0)));
 			});
 		new Setting(contentEl)
 			.setName("HP")
-			.setDesc("Liczba albo formuła, np. 2d6 — każdy potwór dostaje osobny rzut.")
+			.setDesc("A number or a formula, e.g. 2d6 — each monster gets its own roll.")
 			.addText((t) => t.setValue(this.input.hp).onChange((v) => (this.input.hp = v.trim())));
-		new Setting(contentEl).setName("KP").addText((t) => {
+		new Setting(contentEl).setName("AC").addText((t) => {
 			t.inputEl.type = "number";
 			t.setValue(this.input.ac !== undefined ? String(this.input.ac) : "").onChange((v) => (this.input.ac = v ? num(v, 10) : undefined));
 		});
 		new Setting(contentEl).addButton((b) =>
 			b
-				.setButtonText("Dodaj")
+				.setButtonText("Add")
 				.setCta()
 				.onClick(() => {
 					if (!this.input.name) {
-						new Notice("Podaj nazwę potwora.");
+						new Notice("Enter the monster name.");
 						return;
 					}
 					this.onSubmit(this.input);
@@ -127,12 +127,12 @@ export class ShortRestModal extends Modal {
 	onOpen() {
 		const { contentEl } = this;
 		const { info } = this;
-		this.setTitle(`Krótki odpoczynek — ${info.name}`);
+		this.setTitle(`Short rest — ${info.name}`);
 		contentEl.createDiv({
 			cls: "cs-settings-info",
 			text: info.die
-				? `Za każdą wydaną kość rzuć k${info.die} ${fmt(info.conMod)} (KON) i wpisz sumę jako odzyskane PW.`
-				: "Wpisz, ile kości wytrzymałości wydajesz i ile PW postać odzyskała.",
+				? `For each die you spend, roll d${info.die} ${fmt(info.conMod)} (CON) and enter the total as HP regained.`
+				: "Enter how many Hit Dice you spend and how many HP the character regained.",
 		});
 
 		const toInt = (v: string) => {
@@ -142,8 +142,8 @@ export class ShortRestModal extends Modal {
 		let healedText: TextComponent | null = null;
 
 		new Setting(contentEl)
-			.setName("Wydane kości wytrzymałości")
-			.setDesc(`Zostało ${info.hitDiceLeft} z ${info.hitDiceTotal}.`)
+			.setName("Hit Dice spent")
+			.setDesc(`${info.hitDiceLeft} of ${info.hitDiceTotal} left.`)
 			.addText((t) => {
 				t.inputEl.type = "number";
 				t.inputEl.min = "0";
@@ -152,8 +152,8 @@ export class ShortRestModal extends Modal {
 			});
 
 		const healed = new Setting(contentEl)
-			.setName("Odzyskane PW")
-			.setDesc("Nie więcej niż do maksimum. Puste pole — bez leczenia.")
+			.setName("HP regained")
+			.setDesc("Capped at your maximum. Leave empty for no healing.")
 			.addText((t) => {
 				healedText = t;
 				t.inputEl.type = "number";
@@ -165,32 +165,71 @@ export class ShortRestModal extends Modal {
 			healed.addExtraButton((b) =>
 				b
 					.setIcon("dice")
-					.setTooltip("Rzuć za mnie wydane kości")
+					.setTooltip("Roll the spent dice for me")
 					.onClick(() => {
-						if (!this.input.hitDice) return void new Notice("Najpierw wpisz, ile kości wydajesz.");
+						if (!this.input.hitDice) return void new Notice("First enter how many dice you spend.");
 						const rolls = Array.from({ length: this.input.hitDice }, () => 1 + Math.floor(Math.random() * die));
 						const total = rolls.reduce((s, r) => s + Math.max(0, r + info.conMod), 0);
 						this.input.healed = total;
 						healedText?.setValue(String(total));
-						new Notice(`Kości wytrzymałości: [${rolls.join(", ")}] ${fmt(info.conMod)} za kość = ${total} PW`);
+						new Notice(`Hit Dice: [${rolls.join(", ")}] ${fmt(info.conMod)} per die = ${total} HP`);
 					})
 			);
 		}
 
 		contentEl.createDiv({
 			cls: "cs-settings-info",
-			text: "Odnowią się: zdolności i atuty z recharge: short, własne liczniki z recharge: short oraz sloty z spellcasting.recharge: short.",
+			text: "Recharges: features and feats with recharge: short, custom counters with recharge: short, and spell slots with spellcasting.recharge: short.",
 		});
 
 		new Setting(contentEl).addButton((b) =>
 			b
-				.setButtonText("Odpocznij")
+				.setButtonText("Rest")
 				.setCta()
 				.onClick(() => {
 					this.onSubmit(this.input);
 					this.close();
 				})
 		);
+	}
+
+	onClose() {
+		this.contentEl.empty();
+	}
+}
+
+/** „Nowa postać”: imię, klasa i poziom — reszta pustej karty dobiera się sama (kość wytrzymałości, sloty). */
+export class NewCharacterModal extends Modal {
+	private input = { name: "", className: "", level: 1 };
+
+	constructor(app: App, private onSubmit: (input: { name: string; className: string; level: number }) => void) {
+		super(app);
+	}
+
+	onOpen() {
+		this.setTitle("New character");
+		const el = this.contentEl;
+		const submit = () => {
+			if (!this.input.name.trim()) return void new Notice("Enter the character name.");
+			this.close();
+			this.onSubmit({ ...this.input, name: this.input.name.trim() });
+		};
+		new Setting(el).setName("Name").setDesc("The note will be named after it.").addText((t) => {
+			t.setPlaceholder("e.g. Mira of the Vale").onChange((v) => (this.input.name = v));
+			t.inputEl.addEventListener("keydown", (e) => e.key === "Enter" && submit());
+			window.setTimeout(() => t.inputEl.focus(), 0);
+		});
+		new Setting(el)
+			.setName("Class")
+			.setDesc("e.g. Cleric, Wizard. Used to pick the Hit Die, spellcasting ability and spell slots.")
+			.addText((t) => t.setPlaceholder("e.g. Cleric").onChange((v) => (this.input.className = v)));
+		new Setting(el).setName("Level").addText((t) => {
+			t.inputEl.type = "number";
+			t.inputEl.min = "1";
+			t.inputEl.max = "20";
+			t.setValue("1").onChange((v) => (this.input.level = Math.max(1, Math.min(20, parseInt(v, 10) || 1))));
+		});
+		new Setting(el).addButton((b) => b.setButtonText("Create").setCta().onClick(submit));
 	}
 
 	onClose() {

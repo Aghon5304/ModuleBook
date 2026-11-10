@@ -1,6 +1,7 @@
-import { Component, HoverParent, Keymap, MarkdownRenderer, Notice, TFile } from "obsidian";
+import { Component, HoverParent, Keymap, MarkdownRenderer, Menu, Notice, TFile, setIcon } from "obsidian";
 import type CharacterSheetPlugin from "../../main";
-import { abilityMods, fmt, proficiencyBonus, rollFormula, spellKey } from "../rules";
+import { CompendiumPickModal } from "../compendium/pick-modal";
+import { abilityMods, addItem, addSpell, fmt, proficiencyBonus, rollFormula, spellKey } from "../rules";
 import { LITERAL_OPEN, renderTemplate, templateNumber, templateVars } from "../template";
 import type { TemplateVars } from "../template";
 import type { Ability, CharacterData, CharacterState, Spell } from "../types";
@@ -20,6 +21,15 @@ export interface SheetOptions {
 	layout: Layout;
 	filters: ViewFilters;
 	showTitle: boolean; // imię postaci w nagłówku
+	editing?: boolean; // tryb edycji: `data` to szkic z plugin.drafts (zapis dopiero po „Save”)
+}
+
+/** Pozycja menu „⋯” przy elemencie listy. */
+export interface RowAction {
+	title: string;
+	icon: string;
+	run: () => unknown;
+	warning?: boolean;
 }
 
 /** Kontekst dla sekcji: dane postaci, wyliczenia i klocki UI. */
@@ -97,15 +107,94 @@ export class SheetCtx {
 	updateState(fn: (s: CharacterState) => void) {
 		return this.plugin.store.updateState(this.file, fn);
 	}
+	/** Przycisk „+ Dodaj czar / przedmiot”: wybór z kompendium i dopisanie do bloku postaci. */
+	addButton(el: HTMLElement, kind: "spell" | "item") {
+		const btn = el.createEl("button", { text: kind === "spell" ? "+ Add spell" : "+ Add item", cls: "cs-btn cs-add" });
+		this.on(btn, "click", () =>
+			new CompendiumPickModal(this.plugin, kind, this.file.path, (ref, name) => {
+				void this.updateData((d) => {
+					if (kind === "spell") {
+						const r = addSpell(d, ref);
+						new Notice(r.added ? `Spell added: ${name}` : `${name} is already on your spell list.`);
+						return r.data;
+					}
+					const r = addItem(d, ref);
+					new Notice(r.qty > 1 ? `${name}: now ×${r.qty}` : `Added to inventory: ${name}`);
+					return r.data;
+				});
+			}).open()
+		);
+		return btn;
+	}
+
+	/**
+	 * Zmiana danych postaci (blok character). W trybie edycji trafia do szkicu i przerysowuje kartę,
+	 * poza nim — od razu do pliku (bez psucia formatowania bloku).
+	 */
 	updateData(fn: (d: CharacterData) => CharacterData) {
+		if (this.editing) return Promise.resolve(this.plugin.editDraft(this.file, fn));
 		return this.plugin.store.updateData(this.file, fn);
+	}
+
+	get editing() {
+		return !!this.o.editing;
+	}
+
+	/** Wejście w tryb edycji (np. z przycisku „+ Add attack” przy pustej sekcji) i opcjonalna zmiana szkicu. */
+	edit(fn?: (d: CharacterData) => CharacterData) {
+		if (!this.editing) this.plugin.startEdit(this.file, this.data);
+		if (fn) this.plugin.editDraft(this.file, fn);
+	}
+
+	/**
+	 * Zmiana z komunikatem „Undo” (np. usunięcie przedmiotu). W trybie edycji wystarczy „Cancel”,
+	 * więc komunikatu nie ma.
+	 */
+	async changeWithUndo(message: string, fn: (d: CharacterData) => CharacterData) {
+		if (this.editing) return void this.plugin.editDraft(this.file, fn);
+		let before: CharacterData | null = null;
+		await this.plugin.store.updateData(this.file, (d) => {
+			before = JSON.parse(JSON.stringify(d));
+			return fn(d);
+		});
+		const notice = new Notice(
+			createFragment((f) => {
+				f.appendText(`${message} `);
+				const btn = f.createEl("button", { text: "Undo", cls: "cs-btn cs-btn-small" });
+				btn.addEventListener("click", () => {
+					if (before) void this.plugin.store.updateData(this.file, () => before!);
+					notice.hide();
+				});
+			}),
+			8000
+		);
+	}
+
+	/** Przycisk „⋯” z menu akcji (także pod prawym przyciskiem myszy na całym wierszu). */
+	rowMenu(parent: HTMLElement, actions: RowAction[], row?: HTMLElement) {
+		const btn = parent.createEl("button", { cls: "clickable-icon cs-row-menu", attr: { "aria-label": "More actions" } });
+		setIcon(btn, "more-horizontal");
+		const show = (evt: MouseEvent) => {
+			evt.preventDefault();
+			evt.stopPropagation();
+			const menu = new Menu();
+			for (const a of actions)
+				menu.addItem((i) => {
+					i.setTitle(a.title).setIcon(a.icon).onClick(() => void a.run());
+					if (a.warning) i.setWarning(true);
+				});
+			menu.showAtMouseEvent(evt);
+		};
+		this.on(btn, "click", show);
+		if (row) this.on(row, "contextmenu", show);
+		return btn;
 	}
 
 	/** Kliknięcie rzuca k20 — tylko gdy rzuty są włączone w ustawieniach. */
 	rollable(el: HTMLElement, label: string, bonus: number) {
 		if (!this.rolls) return;
 		el.addClass("cs-clickable");
-		el.setAttr("title", "Kliknij, aby rzucić");
+		el.setAttr("title", "Click to roll");
 		this.on(el, "click", () => this.plugin.roll(label, bonus));
 	}
 
@@ -170,7 +259,7 @@ export class SheetCtx {
 	profRow(parent: HTMLElement, label: string, bonus: number, level: number, onToggle: () => unknown, rollLabel: string) {
 		const el = parent.createDiv({ cls: "cs-row" });
 		const dot = el.createSpan({ text: level === 2 ? "◆" : level === 1 ? "●" : "○", cls: "cs-dot" });
-		dot.setAttr("title", "Kliknij, aby zmienić biegłość");
+		dot.setAttr("title", "Click to change proficiency");
 		el.createSpan({ text: fmt(bonus), cls: "cs-row-bonus" });
 		el.createSpan({ text: label });
 		this.on(dot, "click", (evt) => {
@@ -195,7 +284,7 @@ export class SheetCtx {
 		const span = cell.createSpan({ text: formula, cls: "cs-clickable cs-formula" });
 		this.on(span, "click", () => {
 			const r = rollFormula(formula);
-			new Notice(r ? `${label}: ${r.total}  ${r.detail}` : `Nie rozumiem formuły: ${formula}`);
+			new Notice(r ? `${label}: ${r.total}  ${r.detail}` : `Cannot parse the formula: ${formula}`);
 		});
 	}
 

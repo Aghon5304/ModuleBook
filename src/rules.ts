@@ -1,35 +1,35 @@
-import type { Ability, CharacterData, CharacterState, Feature, InventoryItem, RestKind, RollMode, ShortRestInput, Spell } from "./types";
+import type { Ability, Attack, CharacterData, CharacterState, Feature, InventoryItem, RestKind, RollMode, ShortRestInput, Spell } from "./types";
 
 export const ABILITIES: Ability[] = ["str", "dex", "con", "int", "wis", "cha"];
 
 export const ABILITY_LABELS: Record<Ability, string> = {
-	str: "SIŁ",
-	dex: "ZRC",
-	con: "KON",
+	str: "STR",
+	dex: "DEX",
+	con: "CON",
 	int: "INT",
-	wis: "MDR",
+	wis: "WIS",
 	cha: "CHA",
 };
 
 export const SKILLS: Record<string, { label: string; ability: Ability }> = {
-	acrobatics: { label: "Akrobatyka", ability: "dex" },
-	animal_handling: { label: "Opieka nad zwierzętami", ability: "wis" },
-	arcana: { label: "Wiedza tajemna", ability: "int" },
-	athletics: { label: "Atletyka", ability: "str" },
-	deception: { label: "Oszustwo", ability: "cha" },
-	history: { label: "Historia", ability: "int" },
-	insight: { label: "Intuicja", ability: "wis" },
-	intimidation: { label: "Zastraszanie", ability: "cha" },
-	investigation: { label: "Śledztwo", ability: "int" },
-	medicine: { label: "Medycyna", ability: "wis" },
-	nature: { label: "Natura", ability: "int" },
-	perception: { label: "Percepcja", ability: "wis" },
-	performance: { label: "Występy", ability: "cha" },
-	persuasion: { label: "Perswazja", ability: "cha" },
-	religion: { label: "Religia", ability: "int" },
-	sleight_of_hand: { label: "Zręczne dłonie", ability: "dex" },
-	stealth: { label: "Skradanie", ability: "dex" },
-	survival: { label: "Sztuka przetrwania", ability: "wis" },
+	acrobatics: { label: "Acrobatics", ability: "dex" },
+	animal_handling: { label: "Animal Handling", ability: "wis" },
+	arcana: { label: "Arcana", ability: "int" },
+	athletics: { label: "Athletics", ability: "str" },
+	deception: { label: "Deception", ability: "cha" },
+	history: { label: "History", ability: "int" },
+	insight: { label: "Insight", ability: "wis" },
+	intimidation: { label: "Intimidation", ability: "cha" },
+	investigation: { label: "Investigation", ability: "int" },
+	medicine: { label: "Medicine", ability: "wis" },
+	nature: { label: "Nature", ability: "int" },
+	perception: { label: "Perception", ability: "wis" },
+	performance: { label: "Performance", ability: "cha" },
+	persuasion: { label: "Persuasion", ability: "cha" },
+	religion: { label: "Religion", ability: "int" },
+	sleight_of_hand: { label: "Sleight of Hand", ability: "dex" },
+	stealth: { label: "Stealth", ability: "dex" },
+	survival: { label: "Survival", ability: "wis" },
 };
 
 export const modifier = (score: number) => Math.floor((score - 10) / 2);
@@ -186,13 +186,13 @@ export function d20(mode: RollMode): { value: number; detail: string } {
 	if (mode === "normal") return { value: a, detail: `k20=${a}` };
 	const b = 1 + Math.floor(Math.random() * 20);
 	const value = mode === "adv" ? Math.max(a, b) : Math.min(a, b);
-	return { value, detail: `${mode === "adv" ? "ułatwienie" : "utrudnienie"} [${a}, ${b}]` };
+	return { value, detail: `${mode === "adv" ? "advantage" : "disadvantage"} [${a}, ${b}]` };
 }
 
 export const ROLL_MODE_LABELS: Record<RollMode, string> = {
-	normal: "Zwykły rzut",
-	adv: "Ułatwienie",
-	dis: "Utrudnienie",
+	normal: "Normal roll",
+	adv: "Advantage",
+	dis: "Disadvantage",
 };
 
 export const nextRollMode = (m: RollMode): RollMode => (m === "normal" ? "adv" : m === "adv" ? "dis" : "normal");
@@ -235,7 +235,7 @@ export function sortCombatants<T extends { initiative: number | null; initBonus:
 		(a, b) =>
 			(b.initiative ?? -Infinity) - (a.initiative ?? -Infinity) ||
 			b.initBonus - a.initBonus ||
-			a.name.localeCompare(b.name, "pl")
+			a.name.localeCompare(b.name, "en")
 	);
 }
 
@@ -243,6 +243,84 @@ export function sortCombatants<T extends { initiative: number | null; initBonus:
 export const normalizeSpell = (s: Spell | string): Spell => (typeof s === "string" ? { name: s } : s);
 
 export const normalizeItem = (i: InventoryItem | string): InventoryItem => (typeof i === "string" ? { name: i } : i);
+
+const sameName = (a: string, b: string) => spellKey(a).toLowerCase() === spellKey(b).toLowerCase();
+
+/**
+ * Dodaje czar do listy (przycisk „Dodaj czar” na karcie). Czar już obecny nie jest dublowany.
+ * `name` to nazwa albo link do notatki kompendium (np. "[[Fireball (XPHB)|Fireball]]").
+ */
+export function addSpell(data: CharacterData, name: string): { data: CharacterData; added: boolean } {
+	const list = data.spells ?? [];
+	if (list.some((s) => sameName(normalizeSpell(s).name, name))) return { data, added: false };
+	return { data: { ...data, spells: [...list, name] }, added: true };
+}
+
+/** Dodaje przedmiot do ekwipunku; gdy już jest — zwiększa jego ilość o 1. */
+export function addItem(data: CharacterData, name: string): { data: CharacterData; qty: number } {
+	const list = data.inventory ?? [];
+	const i = list.findIndex((it) => sameName(normalizeItem(it).name, name));
+	if (i === -1) return { data: { ...data, inventory: [...list, name] }, qty: 1 };
+	const item = { ...normalizeItem(list[i]) };
+	item.qty = (item.qty ?? 1) + 1;
+	return { data: { ...data, inventory: list.map((it, j) => (j === i ? item : it)) }, qty: item.qty };
+}
+
+/**
+ * Sprząta szkic z trybu edycji przed zapisem: pozycje list bez nazwy (np. dodany, ale niewypełniony
+ * atak) znikają, puste pola tekstowe są usuwane, własne pole bez `id` dostaje je z nazwy.
+ */
+export function cleanCharacter(data: CharacterData): CharacterData {
+	const d: CharacterData = JSON.parse(JSON.stringify(data));
+	const named = <T>(list: T[] | undefined, name: (x: T) => string | undefined) => list?.filter((x) => (name(x) ?? "").trim() !== "");
+	d.attacks = named(d.attacks, (a) => a.name);
+	d.features = named(d.features, (f) => (typeof f === "string" ? f : f.name));
+	d.feats = named(d.feats, (f) => (typeof f === "string" ? f : f.name));
+	d.spells = named(d.spells, (s) => normalizeSpell(s).name);
+	d.inventory = named(d.inventory, (i) => normalizeItem(i).name);
+	d.custom = named(d.custom, (f) => f.name)?.map((f) => ({ ...f, id: f.id || slugId(f.name) }));
+	const rec = d as unknown as Record<string, unknown>;
+	for (const [k, v] of Object.entries(rec)) {
+		if (v === undefined) delete rec[k];
+		else if (typeof v === "string" && !v.trim() && k !== "name") delete rec[k];
+	}
+	for (const key of ["proficiencies", "personality"] as const) {
+		const o = d[key] as Record<string, unknown> | undefined;
+		if (!o) continue;
+		for (const [k, v] of Object.entries(o)) if (v === undefined || v === "" || (Array.isArray(v) && !v.length)) delete o[k];
+		if (!Object.keys(o).length) delete d[key];
+	}
+	return d;
+}
+
+/** Identyfikator własnego pola z nazwy: „Łaska bogini” → "laska_bogini". */
+export const slugId = (name: string) =>
+	name
+		.toLowerCase()
+		.normalize("NFD")
+		.replace(/[̀-ͯ]/g, "")
+		.replace(/ł/g, "l")
+		.replace(/[^a-z0-9]+/g, "_")
+		.replace(/^_|_$/g, "") || "field";
+
+/**
+ * Atak z broni (przycisk „Add as attack” w ekwipunku): kość obrażeń z kompendium, cecha
+ * z właściwości (Finesse → wyższa z SIŁ/ZRC, broń dystansowa → ZRC), modyfikator jako formuła,
+ * więc rośnie razem z postacią.
+ */
+export function weaponAttack(name: string, fm: Record<string, unknown> | undefined, mods: Record<Ability, number>): Attack {
+	const damage = typeof fm?.damage === "string" ? fm.damage : "";
+	const m = damage.match(/^(\d+d\d+)\s*(.*)$/i);
+	const props = String(fm?.properties ?? "");
+	const ranged = /ranged/i.test(String(fm?.category ?? ""));
+	const ability: Ability = /finesse/i.test(props) ? (mods.dex > mods.str ? "dex" : "str") : ranged ? "dex" : "str";
+	const attack: Attack = { name, ability };
+	if (m) attack.damage = `${m[1]}{{+mod.${ability}}}${m[2] ? ` ${m[2]}` : ""}`;
+	else if (damage) attack.damage = damage;
+	const notes = [props, typeof fm?.range === "string" ? fm.range : ""].filter(Boolean).join(" · ");
+	if (notes) attack.notes = notes;
+	return attack;
+}
 
 /** Przełącza „założony”/„dostrojony” przedmiotu o danym indeksie. */
 export function toggleInventoryFlag(data: CharacterData, index: number, flag: "equipped" | "attuned"): CharacterData {

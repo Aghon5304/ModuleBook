@@ -29,28 +29,28 @@ export interface VarInfo {
 	desc: string;
 }
 
-const ABILITY_NAMES: Record<string, string> = { str: "Siła", dex: "Zręczność", con: "Kondycja", int: "Inteligencja", wis: "Mądrość", cha: "Charyzma" };
+const ABILITY_NAMES: Record<string, string> = { str: "Strength", dex: "Dexterity", con: "Constitution", int: "Intelligence", wis: "Wisdom", cha: "Charisma" };
 
 export const VARIABLES: VarInfo[] = [
-	{ name: "level", desc: "poziom postaci" },
-	{ name: "prof", desc: "premia z biegłości" },
-	...ABILITIES.map((a) => ({ name: `mod.${a}`, desc: `modyfikator: ${ABILITY_NAMES[a]}` })),
-	...ABILITIES.map((a) => ({ name: a, desc: `wartość cechy: ${ABILITY_NAMES[a]}` })),
-	...ABILITIES.map((a) => ({ name: `save.${a}`, desc: `rzut obronny: ${ABILITY_NAMES[a]}` })),
-	{ name: "mod.spell", desc: "modyfikator cechy czarów (spellcasting.ability)" },
-	{ name: "spell_dc", desc: "ST rzutu obronnego przeciw czarom" },
-	{ name: "spell_attack", desc: "premia do ataku czarem" },
-	{ name: "passive", desc: "pasywna percepcja" },
-	{ name: "ac", desc: "KP" },
-	{ name: "hp_max", desc: "maksimum PW (z tymczasową zmianą)" },
-	{ name: "hit_dice", desc: "liczba kości wytrzymałości" },
-	...Object.entries(SKILLS).map(([k, s]) => ({ name: `skill.${k}`, desc: `umiejętność: ${s.label}` })),
+	{ name: "level", desc: "character level" },
+	{ name: "prof", desc: "proficiency bonus" },
+	...ABILITIES.map((a) => ({ name: `mod.${a}`, desc: `modifier: ${ABILITY_NAMES[a]}` })),
+	...ABILITIES.map((a) => ({ name: a, desc: `ability score: ${ABILITY_NAMES[a]}` })),
+	...ABILITIES.map((a) => ({ name: `save.${a}`, desc: `saving throw: ${ABILITY_NAMES[a]}` })),
+	{ name: "mod.spell", desc: "spellcasting ability modifier (spellcasting.ability)" },
+	{ name: "spell_dc", desc: "spell save DC" },
+	{ name: "spell_attack", desc: "spell attack bonus" },
+	{ name: "passive", desc: "passive Perception" },
+	{ name: "ac", desc: "AC" },
+	{ name: "hp_max", desc: "max HP (including a temporary change)" },
+	{ name: "hit_dice", desc: "number of Hit Dice" },
+	...Object.entries(SKILLS).map(([k, s]) => ({ name: `skill.${k}`, desc: `skill: ${s.label}` })),
 ];
 
 export const FUNCTIONS: VarInfo[] = [
-	{ name: "max", desc: "max(a, b, …) — największa wartość, np. max(1, mod.cha)" },
-	{ name: "min", desc: "min(a, b, …) — najmniejsza wartość" },
-	{ name: "scale", desc: "scale(level, 1:1, 5:2, 11:3, 17:4) — wartość z progów" },
+	{ name: "max", desc: "max(a, b, …) — the largest value, e.g. max(1, mod.cha)" },
+	{ name: "min", desc: "min(a, b, …) — the smallest value" },
+	{ name: "scale", desc: "scale(level, 1:1, 5:2, 11:3, 17:4) — value by thresholds" },
 ];
 
 const KNOWN = new Set(VARIABLES.map((v) => v.name));
@@ -120,7 +120,7 @@ function tokenize(src: string): Tok[] {
 			i++;
 			continue;
 		}
-		throw new TemplateError(`Nieoczekiwany znak „${ch}”.`);
+		throw new TemplateError(`Unexpected character "${ch}".`);
 	}
 	return out;
 }
@@ -145,15 +145,15 @@ class Parser {
 	}
 
 	private expect(v: string) {
-		if (!this.isOp(v)) throw new TemplateError(`Brakuje „${v}”.`);
+		if (!this.isOp(v)) throw new TemplateError(`Missing "${v}".`);
 		this.i++;
 	}
 
 	parse(): number {
-		if (!this.toks.length) throw new TemplateError("Pusta formuła.");
+		if (!this.toks.length) throw new TemplateError("Empty formula.");
 		const v = this.expr();
 		const t = this.peek();
-		if (t) throw new TemplateError(`Nadmiarowy fragment „${tokText(t)}”.`);
+		if (t) throw new TemplateError(`Unexpected extra "${tokText(t)}".`);
 		return v;
 	}
 
@@ -174,7 +174,7 @@ class Parser {
 			const r = this.unary();
 			if (op === "*") v *= r;
 			else {
-				if (r === 0) throw new TemplateError("Dzielenie przez zero.");
+				if (r === 0) throw new TemplateError("Division by zero.");
 				v = Math.floor(v / r); // jak w 5e: zaokrąglenie w dół
 			}
 		}
@@ -195,7 +195,7 @@ class Parser {
 
 	private primary(): number {
 		const t = this.peek();
-		if (!t) throw new TemplateError("Niedokończona formuła.");
+		if (!t) throw new TemplateError("Unfinished formula.");
 		this.i++;
 		if (t.t === "num") return t.v;
 		if (t.t === "op" && t.v === "(") {
@@ -204,7 +204,7 @@ class Parser {
 			return v;
 		}
 		if (t.t === "id") return this.isOp("(") ? this.call(t.v) : this.lookup(t.v);
-		throw new TemplateError(`Nieoczekiwane „${tokText(t)}”.`);
+		throw new TemplateError(`Unexpected "${tokText(t)}".`);
 	}
 
 	private call(name: string): number {
@@ -223,8 +223,8 @@ class Parser {
 		}
 		this.expect(")");
 		const plain = () => {
-			if (!args.length) throw new TemplateError(`${name}() potrzebuje co najmniej jednej wartości.`);
-			if (args.some((a) => a.at !== undefined)) throw new TemplateError(`${name}() nie przyjmuje progów „a:b”.`);
+			if (!args.length) throw new TemplateError(`${name}() needs at least one value.`);
+			if (args.some((a) => a.at !== undefined)) throw new TemplateError(`${name}() does not accept "a:b" thresholds.`);
 			return args.map((a) => a.v);
 		};
 		switch (name) {
@@ -235,14 +235,14 @@ class Parser {
 			case "scale": {
 				const [x, ...steps] = args;
 				if (!x || x.at !== undefined || !steps.length || steps.some((s) => s.at === undefined))
-					throw new TemplateError("scale(wartość, próg:wynik, …), np. scale(level, 1:1, 5:2, 11:3).");
+					throw new TemplateError("scale(value, threshold:result, …), e.g. scale(level, 1:1, 5:2, 11:3).");
 				let out = 0;
 				let best = -Infinity;
 				for (const s of steps) if (s.at! <= x.v && s.at! >= best) [best, out] = [s.at!, s.v];
 				return out;
 			}
 			default:
-				throw new TemplateError(`Nieznana funkcja „${name}” — dostępne: max, min, scale.`);
+				throw new TemplateError(`Unknown function "${name}" — available: max, min, scale.`);
 		}
 	}
 }
@@ -250,9 +250,9 @@ class Parser {
 function lookupIn(vars: TemplateVars) {
 	return (name: string): number => {
 		if (name in vars) return vars[name];
-		if (SPELL_VARS.has(name)) throw new TemplateError(`„${name}” wymaga spellcasting.ability w bloku postaci.`);
-		if (name.startsWith("custom.")) throw new TemplateError(`Brak liczbowego pola „${name.slice(7)}” (custom) u tej postaci.`);
-		throw new TemplateError(`Nieznana zmienna „${name}”.`);
+		if (SPELL_VARS.has(name)) throw new TemplateError(`"${name}" needs spellcasting.ability in the character block.`);
+		if (name.startsWith("custom.")) throw new TemplateError(`This character has no numeric custom field "${name.slice(7)}".`);
+		throw new TemplateError(`Unknown variable "${name}".`);
 	};
 }
 
@@ -266,7 +266,7 @@ export function checkFormula(expr: string): string | null {
 	try {
 		new Parser(tokenize(expr), (name) => {
 			if (KNOWN.has(name) || /^custom\.[a-z0-9_]+$/.test(name)) return 1;
-			throw new TemplateError(`Nieznana zmienna „${name}”.`);
+			throw new TemplateError(`Unknown variable "${name}".`);
 		}).parse();
 		return null;
 	} catch (e) {
@@ -359,7 +359,7 @@ export function renderTemplate(text: string, vars: TemplateVars, opts: RenderOpt
 export function templateNumber(raw: unknown, vars: TemplateVars): { value?: number; error?: string } {
 	if (raw === undefined || raw === null || raw === "") return {};
 	if (typeof raw === "number") return Number.isFinite(raw) ? { value: raw } : { error: "Niepoprawna liczba." };
-	if (typeof raw !== "string") return { error: "Oczekiwano liczby albo formuły." };
+	if (typeof raw !== "string") return { error: "Expected a number or a formula." };
 	const m = /^\s*\{\{\s*\+?([^{}]*)\}\}\s*$/.exec(raw);
 	try {
 		return { value: evaluate(m ? m[1] : raw, vars) };

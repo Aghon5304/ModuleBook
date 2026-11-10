@@ -27,7 +27,7 @@ import {
  */
 
 const SOURCE_KEY = "srd-2014";
-const SOURCE_NAME = "SRD 5.1 (zasady 2014)";
+const SOURCE_NAME = "SRD 5.1 (2014 rules)";
 const ENDPOINTS: Record<MaterialType, string[]> = {
 	spell: ["spells"],
 	item: ["equipment", "magic-items"],
@@ -157,10 +157,10 @@ export function createDnd5eApi(io: Io): Provider {
 		id: "dnd5eapi",
 		label: "D&D 5e API (dnd5eapi.co)",
 		defaultUrl: "https://www.dnd5eapi.co",
-		urlHint: "Adres D&D 5e API. Pobieranie trwa dłużej, bo każdy wpis to osobne zapytanie.",
+		urlHint: "D&D 5e API address. Importing takes longer because each entry is a separate request.",
 		multiline: false,
 		materials: ["spell", "item", "monster"],
-		licenseNote: "Treść SRD 5.1 (zasady 2014) od Wizards of the Coast, udostępniona na licencji Creative Commons (CC-BY-4.0).",
+		licenseNote: "SRD 5.1 content (2014 rules) by Wizards of the Coast, released under Creative Commons (CC-BY-4.0).",
 
 		async listSources() {
 			return [{ key: SOURCE_KEY, name: SOURCE_NAME, detail: "Wizards of the Coast · CC-BY-4.0" }];

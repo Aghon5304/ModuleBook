@@ -1,4 +1,5 @@
 import { App, TFile, parseYaml, stringifyYaml } from "obsidian";
+import { patchYaml } from "./yaml-patch";
 import { applyLongRest, applyShortRest } from "./rules";
 import type { CharacterData, CharacterState, ShortRestInput } from "./types";
 
@@ -16,7 +17,7 @@ export function parseCharacter(source: string): CharacterData {
 	const parsed: unknown = parseYaml(source);
 	if (parsed === null || parsed === undefined) return {};
 	if (typeof parsed !== "object" || Array.isArray(parsed)) {
-		throw new Error("blok musi zawierać pola w formacie klucz: wartość");
+		throw new Error("the block must contain key: value fields");
 	}
 	return parsed as CharacterData;
 }
@@ -60,15 +61,22 @@ export class CharacterStore {
 	}
 
 	/**
-	 * Zmienia stałe dane w bloku (np. biegłości). Blok jest zapisywany na nowo
-	 * przez stringifyYaml, więc formatowanie YAML może się ujednolicić.
+	 * Zmienia stałe dane w bloku (np. biegłości, ekwipunek, edycja karty). Zmieniane są tylko
+	 * wartości, które się różnią — komentarze i formatowanie użytkownika zostają (patchYaml).
+	 * Gdy blok ma błąd YAML, zapisujemy go na nowo przez stringifyYaml.
 	 */
 	async updateData(file: TFile, fn: (data: CharacterData) => CharacterData): Promise<void> {
 		await this.app.vault.process(file, (text) => {
 			const block = this.findBlock(text);
 			if (!block) return text;
 			const next = fn(parseCharacter(block.source));
-			return text.slice(0, block.start) + stringifyYaml(next) + text.slice(block.end);
+			let yaml: string;
+			try {
+				yaml = patchYaml(block.source, next);
+			} catch {
+				yaml = stringifyYaml(next);
+			}
+			return text.slice(0, block.start) + yaml + text.slice(block.end);
 		});
 	}
 

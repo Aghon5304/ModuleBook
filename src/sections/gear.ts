@@ -1,6 +1,7 @@
-import { fmt, normalizeItem, toggleInventoryFlag } from "../rules";
-import type { Attack, Coins, InventoryItem } from "../types";
-import type { SheetCtx } from "./context";
+import { Notice } from "obsidian";
+import { fmt, normalizeItem, spellKey, toggleInventoryFlag, weaponAttack } from "../rules";
+import type { Attack, CharacterData, Coins, InventoryItem } from "../types";
+import type { RowAction, SheetCtx } from "./context";
 import type { SectionDef } from "./types";
 
 /* ---------------- ataki ---------------- */
@@ -13,15 +14,19 @@ const toHit = (c: SheetCtx, a: Attack) => {
 
 export const attacks: SectionDef = {
 	id: "attacks",
-	label: "Ataki",
+	label: "Attacks",
 	empty: (c) => !c.data.attacks?.length,
 	render(el, c) {
 		const list = c.data.attacks ?? [];
-		if (!list.length) return void el.createDiv({ text: "Brak ataków.", cls: "cs-empty" });
+		if (!list.length) {
+			el.createDiv({ text: "No attacks.", cls: "cs-empty" });
+			const add = el.createEl("button", { text: "+ Add attack", cls: "cs-btn cs-add" });
+			return void c.on(add, "click", () => c.edit((d) => ({ ...d, attacks: [...(d.attacks ?? []), { name: "" }] })));
+		}
 		const table = el.createEl("table", { cls: "cs-table" });
 		const head = table.createEl("tr");
-		["Broń", "Trafienie", "Obrażenia"].forEach((h) => head.createEl("th", { text: h }));
-		for (const a of list) {
+		["Weapon", "To hit", "Damage", ""].forEach((h) => head.createEl("th", { text: h }));
+		for (const [index, a] of list.entries()) {
 			const tr = table.createEl("tr");
 			const name = tr.createEl("td");
 			c.markdown(c.linkName(a.name, "item").text, name.createSpan({ cls: "cs-inline-md" }));
@@ -29,9 +34,13 @@ export const attacks: SectionDef = {
 			const { hit, error } = toHit(c, a);
 			const hitCell = tr.createEl("td", { text: fmt(hit), cls: "cs-strong" });
 			if (error) c.numError(hitCell, a.bonus, error);
-			c.rollable(hitCell, `${a.name} — trafienie`, hit);
+			c.rollable(hitCell, `${a.name} — to hit`, hit);
 			const dmg = tr.createEl("td");
-			if (a.damage) c.dice(dmg, c.t(a.damage), `${a.name} — obrażenia`);
+			if (a.damage) c.dice(dmg, c.t(a.damage), `${a.name} — damage`);
+			c.rowMenu(tr.createEl("td", { cls: "cs-row-menu-cell" }), [
+				{ title: "Edit attacks", icon: "pencil", run: () => c.edit() },
+				{ title: `Remove ${a.name}`, icon: "trash-2", warning: true, run: () => c.changeWithUndo(`Removed attack: ${a.name}.`, (d) => ({ ...d, attacks: (d.attacks ?? []).filter((_, i) => i !== index) })) },
+			], tr);
 		}
 	},
 	compact(el, c) {
@@ -51,14 +60,17 @@ function itemRows(c: SheetCtx) {
 
 export const inventory: SectionDef = {
 	id: "inventory",
-	label: "Ekwipunek",
-	empty: (c) => !(c.data.inventory ?? []).length,
+	label: "Inventory",
+	// Ekwipunek pokazujemy zawsze — przy pustym jest przycisk „Dodaj przedmiot”
 	render(el, c) {
 		const rows = itemRows(c);
-		if (!rows.length) return void el.createDiv({ text: "Brak przedmiotów.", cls: "cs-empty" });
+		if (!rows.length) {
+			el.createDiv({ text: (c.data.inventory ?? []).length ? "No equipped items." : "No items.", cls: "cs-empty" });
+			return void c.addButton(el, "item");
+		}
 		const table = el.createEl("table", { cls: "cs-table cs-inventory" });
 		const head = table.createEl("tr");
-		["Założony", "Przedmiot", "Ilość", "Waga", "Dostrojony"].forEach((h) => head.createEl("th", { text: h }));
+		["Equipped", "Item", "Qty", "Weight", "Attuned", ""].forEach((h) => head.createEl("th", { text: h }));
 		let totalWeight = 0;
 		let attuned = 0;
 		for (const { index, it } of (c.data.inventory ?? []).map((raw, index) => ({ index, it: normalizeItem(raw) }))) {
@@ -71,9 +83,10 @@ export const inventory: SectionDef = {
 			itemRow(table, c, index, it);
 		}
 		const foot = el.createDiv({ cls: "cs-inv-foot" });
-		foot.createSpan({ text: `Łączna waga: ${+totalWeight.toFixed(2)} lb` });
-		const att = foot.createSpan({ text: `Dostrojenia: ${attuned}/3` });
+		foot.createSpan({ text: `Total weight: ${+totalWeight.toFixed(2)} lb` });
+		const att = foot.createSpan({ text: `Attuned: ${attuned}/3` });
 		if (attuned > 3) att.addClass("cs-error-text");
+		c.addButton(foot, "item");
 	},
 	compact(el, c) {
 		// Kompaktowo: tylko założone (albo wszystko, jeśli nic nie jest założone)
@@ -111,16 +124,53 @@ function itemRow(table: HTMLElement, c: SheetCtx, index: number, it: InventoryIt
 	tr.createEl("td", { text: unit !== undefined ? `${+(unit * qty).toFixed(2)} lb` : "—" });
 	const att = tr.createEl("td");
 	if (needsAttune) flag(att, "attuned", !!it.attuned);
+
+	// Menu „⋯”: ilość, atak z broni, usunięcie (z „Undo”)
+	const label = spellKey(it.name);
+	const actions: RowAction[] = [
+		{ title: "Quantity +1", icon: "plus", run: () => c.updateData((d) => setQty(d, index, qty + 1)) },
+	];
+	if (qty > 1) actions.push({ title: "Quantity −1", icon: "minus", run: () => c.updateData((d) => setQty(d, index, qty - 1)) });
+	if (typeof fm?.damage === "string")
+		actions.push({
+			title: "Add as attack",
+			icon: "swords",
+			run: () =>
+				c.updateData((d) => {
+					new Notice(`Attack added: ${label}`);
+					return { ...d, attacks: [...(d.attacks ?? []), weaponAttack(label, fm, c.mods)] };
+				}),
+		});
+	actions.push({ title: "Edit inventory", icon: "pencil", run: () => c.edit() });
+	actions.push({
+		title: `Remove ${label}`,
+		icon: "trash-2",
+		warning: true,
+		run: () => c.changeWithUndo(`Removed from inventory: ${label}.`, (d) => ({ ...d, inventory: (d.inventory ?? []).filter((_, i) => i !== index) })),
+	});
+	c.rowMenu(tr.createEl("td", { cls: "cs-row-menu-cell" }), actions, tr);
+}
+
+/** Ustawia ilość przedmiotu o danym indeksie (1 = bez pola qty). */
+function setQty(d: CharacterData, index: number, qty: number): CharacterData {
+	const inventory = (d.inventory ?? []).map((raw, i) => {
+		if (i !== index) return raw;
+		const item = { ...normalizeItem(raw) };
+		if (qty <= 1) delete item.qty;
+		else item.qty = qty;
+		return Object.keys(item).length === 1 && typeof raw === "string" ? item.name : item;
+	});
+	return { ...d, inventory };
 }
 
 /* ---------------- monety ---------------- */
 
-const COINS: [keyof Coins, string][] = [["cp", "MM"], ["sp", "SM"], ["ep", "EM"], ["gp", "ZM"], ["pp", "PM"]];
+const COINS: [keyof Coins, string][] = [["cp", "CP"], ["sp", "SP"], ["ep", "EP"], ["gp", "GP"], ["pp", "PP"]];
 const coins = (c: SheetCtx): Coins => ({ ...(c.data.coins ?? {}), ...(c.state.coins ?? {}) });
 
 export const coinsSection: SectionDef = {
 	id: "coins",
-	label: "Monety",
+	label: "Coins",
 	empty: (c) => !c.data.coins && !c.state.coins,
 	render(el, c) {
 		const wrap = el.createDiv({ cls: "cs-coins" });

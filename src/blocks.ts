@@ -56,7 +56,7 @@ export class CharacterBlock extends MarkdownRenderChild {
 		const view = resolveView(this.data.sheet, s.defaultSections, s.presets, s.layout);
 		showErrors(el, view.errors);
 		if (!view.ids.length) {
-			el.createDiv({ cls: "cs-data-only", text: `Dane postaci: ${this.data.name ?? file.basename} — karta wyświetlana w blokach cs.` });
+			el.createDiv({ cls: "cs-data-only", text: `Character data: ${this.data.name ?? file.basename} — the sheet is shown in cs blocks.` });
 			return;
 		}
 		// Blok stoi w notatce postaci, której tytuł to zwykle imię — bez powtarzania go w karcie.
@@ -91,9 +91,9 @@ export class CsViewBlock extends MarkdownRenderChild {
 		try {
 			const parsed: unknown = parseYaml(source);
 			if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) this.cfg = parsed as Record<string, unknown>;
-			else if (parsed !== null && parsed !== undefined) this.parseError = "Blok cs musi zawierać pola w formacie klucz: wartość.";
+			else if (parsed !== null && parsed !== undefined) this.parseError = "A cs block must contain key: value fields.";
 		} catch (e) {
-			this.parseError = `Błąd w YAML bloku cs: ${(e as Error).message}`;
+			this.parseError = `YAML error in cs block: ${(e as Error).message}`;
 		}
 	}
 
@@ -122,7 +122,7 @@ export class CsViewBlock extends MarkdownRenderChild {
 				const l = await this.plugin.store.load(f).catch(() => null);
 				if (l?.data.party) files.push(f);
 			}
-			if (!files.length) errors.push("Żadna postać nie ma `party: true` w bloku character.");
+			if (!files.length) errors.push("No character has `party: true` in its character block.");
 			return { files, errors, multi: true };
 		}
 		if (c.characters !== undefined) {
@@ -130,13 +130,13 @@ export class CsViewBlock extends MarkdownRenderChild {
 			for (const raw of toList(c.characters)) {
 				const f = this.resolveLink(raw);
 				if (f) files.push(f);
-				else errors.push(`Nie znaleziono notatki „${raw}”.`);
+				else errors.push(`Note "${raw}" not found.`);
 			}
 			return { files, errors, multi: true };
 		}
 		if (typeof c.character === "string") {
 			const f = this.resolveLink(c.character);
-			if (!f) errors.push(`Nie znaleziono notatki „${c.character}”.`);
+			if (!f) errors.push(`Note "${c.character}" not found.`);
 			return { files: f ? [f] : [], errors, multi: false };
 		}
 		const self = this.plugin.app.vault.getAbstractFileByPath(this.sourcePath);
@@ -151,9 +151,9 @@ export class CsViewBlock extends MarkdownRenderChild {
 			try {
 				const l = await this.plugin.store.load(f);
 				if (l) loaded.push(l);
-				else errors.push(`„${f.basename}” nie zawiera bloku character.`);
+				else errors.push(`"${f.basename}" has no character block.`);
 			} catch (e) {
-				errors.push(`Błąd w karcie „${f.basename}”: ${(e as Error).message}`);
+				errors.push(`Error in the sheet "${f.basename}": ${(e as Error).message}`);
 			}
 		}
 		if (token !== this.token) return; // w międzyczasie zaczęło się nowsze rysowanie
@@ -166,7 +166,7 @@ export class CsViewBlock extends MarkdownRenderChild {
 		if (this.parseError) return void showErrors(el, [this.parseError]);
 
 		const s = this.plugin.settings.sheet;
-		const defaults = multi ? s.presets["drużyna"] ?? PARTY_FALLBACK : s.defaultSections;
+		const defaults = multi ? s.presets["party"] ?? PARTY_FALLBACK : s.defaultSections;
 		const view = resolveView(this.cfg, defaults, s.presets, s.layout);
 		showErrors(el, [...errors, ...view.errors]);
 		if (!loaded.length || !view.ids.length) return;

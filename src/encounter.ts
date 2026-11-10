@@ -35,18 +35,18 @@ export class EncounterController {
 
 	async addCharacter(file: TFile, quiet = false): Promise<boolean> {
 		if (this.state.combatants.some((c) => c.file === file.path)) {
-			if (!quiet) new Notice(`${file.basename} już jest w walce.`);
+			if (!quiet) new Notice(`${file.basename} is already in the encounter.`);
 			return false;
 		}
 		let loaded;
 		try {
 			loaded = await this.plugin.store.load(file);
 		} catch (e) {
-			new Notice(`Błąd w karcie ${file.basename}: ${(e as Error).message}`);
+			new Notice(`Error in the sheet ${file.basename}: ${(e as Error).message}`);
 			return false;
 		}
 		if (!loaded) {
-			new Notice(`${file.basename} nie zawiera karty postaci.`);
+			new Notice(`${file.basename} has no character sheet.`);
 			return false;
 		}
 		const { data, state } = loaded;
@@ -61,7 +61,7 @@ export class EncounterController {
 			file: file.path,
 		});
 		await this.commit();
-		if (!quiet) new Notice(`Dodano do walki: ${data.name ?? file.basename}`);
+		if (!quiet) new Notice(`Added to the encounter: ${data.name ?? file.basename}`);
 		return true;
 	}
 
@@ -72,7 +72,7 @@ export class EncounterController {
 			const loaded = await this.plugin.store.load(f).catch(() => null);
 			if (loaded?.data.party && (await this.addCharacter(f, true))) added++;
 		}
-		new Notice(added ? `Dodano postacie z drużyny: ${added}` : "Brak nowych postaci z `party: true`.");
+		new Notice(added ? `Party members added: ${added}` : "No new characters with `party: true`.");
 	}
 
 	async addMonsters(m: MonsterInput) {
@@ -130,7 +130,7 @@ export class EncounterController {
 		}
 		await this.commit();
 		const active = list.find((c) => c.id === this.state.activeId);
-		if (active) new Notice(`Runda ${this.state.round}: tura — ${active.name}`);
+		if (active) new Notice(`Round ${this.state.round}: ${active.name}'s turn`);
 	}
 
 	async previousTurn() {

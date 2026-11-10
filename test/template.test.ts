@@ -83,12 +83,12 @@ test("błędy nie psują reszty tekstu", () => {
 	const out = renderTemplate("A {{mod.foo}} B {{level}}", v);
 	assert.equal(out.text, `A ${LITERAL_OPEN}?mod.foo}} B 3`);
 	assert.equal(out.errors.length, 1);
-	assert.match(out.errors[0], /Nieznana zmienna/);
+	assert.match(out.errors[0], /Unknown variable/);
 	assert.match(renderTemplate("{{spell_dc}}", templateVars({ level: 1 })).errors[0], /spellcasting/);
 	assert.match(renderTemplate("{{1/0}}", v).errors[0], /zero/);
-	assert.match(renderTemplate("{{max(}}", v).errors[0], /Niedokończona/);
-	assert.match(renderTemplate("{{evil()}}", v).errors[0], /Nieznana funkcja/);
-	assert.match(renderTemplate("{{level; alert(1)}}", v).errors[0], /Nieoczekiwany znak/);
+	assert.match(renderTemplate("{{max(}}", v).errors[0], /Unfinished/);
+	assert.match(renderTemplate("{{evil()}}", v).errors[0], /Unknown function/);
+	assert.match(renderTemplate("{{level; alert(1)}}", v).errors[0], /Unexpected character/);
 });
 
 test("pola liczbowe: liczba, formuła w nawiasach i bez", () => {
@@ -101,8 +101,8 @@ test("pola liczbowe: liczba, formuła w nawiasach i bez", () => {
 
 test("checkFormula bez postaci", () => {
 	assert.equal(checkFormula("spell_dc + custom.laska"), null);
-	assert.match(checkFormula("mod.foo") ?? "", /Nieznana/);
-	assert.match(checkFormula("max(1,") ?? "", /Niedokończona/);
+	assert.match(checkFormula("mod.foo") ?? "", /Unknown/);
+	assert.match(checkFormula("max(1,") ?? "", /Unfinished/);
 });
 
 console.log(`\n${n} testów przeszło`);

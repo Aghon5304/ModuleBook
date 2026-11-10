@@ -11,6 +11,7 @@ import {
 	Plan,
 	QUICK_PICKS,
 	estimateImages,
+	resolveImageBase,
 } from "./fivetools-library";
 import { zipSource } from "./fivetools-zip";
 import { openSource, pickedFilePath } from "./library-sources";
@@ -32,10 +33,8 @@ type ConnectKind = "url" | "zip" | "folder";
 let session: { key: string; source: DataSource; catalog: Catalog } | null = null;
 
 const today = () => new Date().toISOString().slice(0, 10);
-const formatDate = (iso: string) => {
-	const [y, m, d] = iso.split("-");
-	return d && m && y ? `${+d}.${m}.${y}` : iso;
-};
+/** Data importu — zapis ISO (RRRR-MM-DD), jednoznaczny w każdym języku. */
+const formatDate = (iso: string) => iso;
 
 export class LibraryModal extends Modal {
 	private screen: Screen = "connect";
@@ -78,7 +77,7 @@ export class LibraryModal extends Modal {
 	}
 
 	async onOpen() {
-		this.setTitle("Biblioteka 5etools");
+		this.setTitle("5etools Library");
 		this.modalEl.addClass("cs-library");
 		const key = `${this.lib.kind}|${this.lib.location}`;
 		if (session && (session.key === key || !this.lib.location)) {
@@ -87,14 +86,14 @@ export class LibraryModal extends Modal {
 			this.screen = "books";
 		} else if (this.lib.kind && this.lib.location) {
 			// Źródło już połączone — od razu lista książek
-			this.renderMessage("Wczytuję listę książek…");
+			this.renderMessage("Loading the book list…");
 			try {
 				await this.connect(this.lib.kind, this.lib.location);
 				this.screen = "books";
 			} catch (e) {
 				this.screen = "connect";
 				this.render();
-				this.setStatus(`Nie udało się otworzyć zapisanego źródła: ${(e as Error).message}`, true);
+				this.setStatus(`Could not open the saved source: ${(e as Error).message}`, true);
 				return;
 			}
 		}
@@ -139,19 +138,19 @@ export class LibraryModal extends Modal {
 	private renderConnect() {
 		const el = this.contentEl;
 		el.createEl("p", {
-			text: "Wskaż dane 5etools raz — potem wystarczy zaznaczyć książki, które masz. Plugin sam znajdzie w nich czary, przedmioty i potwory, pełne nazwy książek, klasy czarów i opisy.",
+			text: "Point to the 5etools data once — after that, just tick the books you own. The plugin finds the spells, items and monsters, full book names, spell class lists and descriptions on its own.",
 		});
 		el.createDiv({
 			cls: "cs-import-note",
-			text: "Dane 5etools zawierają treści z płatnych podręczników Wizards of the Coast. Importuj tylko książki, które posiadasz. Plugin łączy się z siecią tylko po kliknięciu „Połącz” lub „Importuj”.",
+			text: "5etools data contains content from paid Wizards of the Coast books. Only import books you own. The plugin only goes online when you click \"Connect\" or \"Import\".",
 		});
 
 		new Setting(el)
-			.setName("Skąd wziąć dane")
+			.setName("Where to get the data")
 			.addDropdown((d) =>
 				d
-					.addOption("url", "Adres online")
-					.addOption("zip", "Plik ZIP")
+					.addOption("url", "Online address")
+					.addOption("zip", "ZIP file")
 					.addOption("folder", "Folder")
 					.setValue(this.connKind)
 					.onChange((v) => {
@@ -161,16 +160,16 @@ export class LibraryModal extends Modal {
 			);
 
 		const DESC: Record<ConnectKind, string> = {
-			url: "Adres strony 5etools albo jej kopii (wystarczy główny adres — folder data/ plugin znajdzie sam). Strona może blokować automatyczne pobieranie — wtedy użyj pliku ZIP.",
-			zip: "ZIP z wydaniem źródeł 5etools (Releases repozytorium na GitHubie) albo ZIP modułu Plutonium do Foundry — oba zawierają cały folder data/. Ścieżka w vaulcie, a na komputerze także dowolna ścieżka na dysku (nie trzeba kopiować pliku do vaulta).",
-			folder: "Rozpakowany folder 5etools albo sam folder data/ — w vaulcie lub (na komputerze) gdziekolwiek na dysku.",
+			url: "The address of the 5etools site or a mirror (the main address is enough — the plugin finds the data/ folder itself). The site may block automated downloads — use a ZIP file then.",
+			zip: "A ZIP of a 5etools source release (Releases of the source repository on GitHub) or the ZIP of the Plutonium module for Foundry — both contain the whole data/ folder. A vault path, or on desktop any path on your disk (no need to copy the file into the vault).",
+			folder: "An unpacked 5etools folder or just its data/ folder — in the vault or (on desktop) anywhere on your disk.",
 		};
 		const PLACEHOLDER: Record<ConnectKind, string> = {
 			url: "https://…/",
-			zip: "Dane/5etools.zip  albo  C:\\Users\\…\\5etools.zip",
-			folder: "Dane/5etools  albo  D:\\5etools\\data",
+			zip: "Data/5etools.zip  or  C:\\Users\\…\\5etools.zip",
+			folder: "Data/5etools  or  D:\\5etools\\data",
 		};
-		const loc = new Setting(el).setName(this.connKind === "url" ? "Adres" : this.connKind === "zip" ? "Plik ZIP" : "Folder").setDesc(DESC[this.connKind]);
+		const loc = new Setting(el).setName(this.connKind === "url" ? "Address" : this.connKind === "zip" ? "ZIP file" : "Folder").setDesc(DESC[this.connKind]);
 		loc.addText((t) => {
 			t.setPlaceholder(PLACEHOLDER[this.connKind])
 				.setValue(this.memoryZip && this.connKind === "zip" ? "" : this.connLoc)
@@ -183,7 +182,7 @@ export class LibraryModal extends Modal {
 		if (this.connKind === "zip") {
 			const input = el.createEl("input", { attr: { type: "file", accept: ".zip,application/zip" } });
 			input.hide();
-			loc.addButton((b) => b.setButtonText("Wybierz plik…").onClick(() => input.click()));
+			loc.addButton((b) => b.setButtonText("Choose file…").onClick(() => input.click()));
 			input.addEventListener("change", async () => {
 				const file = input.files?.[0];
 				if (!file) return;
@@ -193,42 +192,52 @@ export class LibraryModal extends Modal {
 					this.memoryZip = null;
 				} else {
 					// telefon / brak ścieżki: ZIP tylko w pamięci, na czas tej sesji
-					this.setStatus(`Wczytuję ${file.name}…`);
+					this.setStatus(`Reading ${file.name}…`);
 					this.memoryZip = { data: await file.arrayBuffer(), name: file.name };
 					this.connLoc = "";
 				}
 				this.render();
-				if (this.memoryZip) this.setStatus(`Wybrano ${file.name} (na czas tej sesji — przy następnej aktualizacji wybierz go ponownie).`);
+				if (this.memoryZip) this.setStatus(`Selected ${file.name} (for this session — choose it again for the next update).`);
 			});
 		}
 
-		new Setting(el)
-			.setName("Adres obrazów (opcjonalnie)")
-			.setDesc("Adres URL albo folder z obrazami 5etools (folder img/ z podfolderami bestiary/, items/, spells/). Bez niego notatki nie dostaną tokenów ani ilustracji.")
-			.addText((t) => {
-				t.setPlaceholder("https://…/img/").setValue(this.lib.imageBase).onChange(async (v) => {
-					this.lib.imageBase = v.trim();
-					await this.save();
-				});
-				t.inputEl.addClass("cs-import-urls");
+		const imgSetting = new Setting(el).setName("Image address (optional)");
+		const example = () => {
+			// Przy adresie online pusty adres obrazów = <strona>/img/
+			const dataUrl = this.connKind === "url" ? this.connLoc : undefined;
+			const base = resolveImageBase(this.lib.imageBase, dataUrl);
+			imgSetting.setDesc(
+				base
+					? `Example image: ${base}spells/XPHB/Fireball.webp — if this address does not open in a browser, fix the field.`
+					: "The 5etools site address, the address of its img/ folder, or a folder with the images (with bestiary/, items/, spells/ subfolders). Without it, notes get no tokens or illustrations."
+			);
+		};
+		imgSetting.addText((t) => {
+			t.setPlaceholder(this.connKind === "url" ? "empty = <site address>/img/" : "https://…/img/").setValue(this.lib.imageBase).onChange(async (v) => {
+				this.lib.imageBase = v.trim();
+				example();
+				await this.save();
 			});
+			t.inputEl.addClass("cs-import-urls");
+		});
+		example();
 
 		const help = el.createEl("details", { cls: "cs-library-help" });
-		help.createEl("summary", { text: "Gdzie znaleźć dane?" });
+		help.createEl("summary", { text: "Where do I find the data?" });
 		const ul = help.createEl("ul");
-		ul.createEl("li", { text: "Strona 5etools nie udostępnia pobierania z poziomu przeglądarki — jej treść to aplikacja, która wczytuje pliki JSON z folderu data/ (widać je w narzędziach deweloperskich, karta Sieć)." });
-		ul.createEl("li", { text: "Cały folder data/ jest w wydaniach (Releases) repozytorium źródeł 5etools na GitHubie — pobierz ZIP i wskaż go tutaj." });
-		ul.createEl("li", { text: "Moduł Plutonium do Foundry VTT ma w swoim pliku ZIP pełną kopię folderu data/ — ten ZIP też zadziała." });
-		ul.createEl("li", { text: "Obrazy 5etools leżą osobno (repozytorium obrazów albo serwer obrazów strony) — podaj ich adres w polu wyżej." });
+		ul.createEl("li", { text: "The 5etools site has no download button — it is an app that loads JSON files from its data/ folder (you can see them in the browser developer tools, Network tab)." });
+		ul.createEl("li", { text: "The whole data/ folder is in the Releases of the 5etools source repository on GitHub — download the ZIP and point to it here." });
+		ul.createEl("li", { text: "The Plutonium module for Foundry VTT ships a full copy of the data/ folder in its ZIP — that ZIP works too." });
+		ul.createEl("li", { text: "5etools images are stored separately (an image repository or the site image server) — enter their address in the field above." });
 
 		new Setting(el).addButton((b) =>
 			b
-				.setButtonText("Połącz")
+				.setButtonText("Connect")
 				.setCta()
 				.onClick(async () => {
 					const kind = this.connKind === "url" ? "url" : "path";
-					if (!this.connLoc && !this.memoryZip) return void this.setStatus("Podaj adres albo ścieżkę.", true);
-					this.setStatus("Szukam danych 5etools…");
+					if (!this.connLoc && !this.memoryZip) return void this.setStatus("Enter an address or a path.", true);
+					this.setStatus("Looking for 5etools data…");
 					b.setDisabled(true);
 					try {
 						await this.connect(kind, this.connLoc, this.memoryZip ?? undefined);
@@ -239,7 +248,7 @@ export class LibraryModal extends Modal {
 						this.render();
 					} catch (e) {
 						b.setDisabled(false);
-						this.setStatus(`Nie udało się połączyć: ${(e as Error).message}`, true);
+						this.setStatus(`Could not connect: ${(e as Error).message}`, true);
 					}
 				})
 		);
@@ -259,10 +268,10 @@ export class LibraryModal extends Modal {
 		const el = this.contentEl;
 		const cat = this.catalog!;
 		new Setting(el)
-			.setName("Źródło")
-			.setDesc(`${this.source?.label ?? ""}${cat.version ? ` · dane w wersji ${cat.version}` : ""} · ${cat.books.length} książek`)
+			.setName("Source")
+			.setDesc(`${this.source?.label ?? ""}${cat.version ? ` · data version ${cat.version}` : ""} · ${cat.books.length} books`)
 			.addButton((b) =>
-				b.setButtonText("Zmień źródło").onClick(() => {
+				b.setButtonText("Change source").onClick(() => {
 					this.screen = "connect";
 					this.render();
 				})
@@ -270,14 +279,14 @@ export class LibraryModal extends Modal {
 
 		// Filtry i szybkie zestawy
 		const bar = el.createDiv({ cls: "cs-library-bar" });
-		const search = bar.createEl("input", { cls: "cs-library-search", attr: { type: "search", placeholder: "Szukaj książki…" } });
+		const search = bar.createEl("input", { cls: "cs-library-search", attr: { type: "search", placeholder: "Search books…" } });
 		search.value = this.filter;
 		search.addEventListener("input", () => {
 			this.filter = search.value;
 			this.renderList();
 		});
 		const ed = bar.createEl("select", { cls: "dropdown" });
-		for (const [v, label] of [["all", "Wszystkie edycje"], ["2024", "Zasady 2024"], ["2014", "Zasady 2014"]] as const) ed.createEl("option", { value: v, text: label });
+		for (const [v, label] of [["all", "All editions"], ["2024", "2024 rules"], ["2014", "2014 rules"]] as const) ed.createEl("option", { value: v, text: label });
 		ed.value = this.edition;
 		ed.addEventListener("change", () => {
 			this.edition = ed.value as typeof this.edition;
@@ -296,16 +305,16 @@ export class LibraryModal extends Modal {
 		};
 		for (const p of QUICK_PICKS) if (p.books.some((b) => ids.has(b))) pick(p.label, p.books, false);
 		const mine = [...new Set([...this.lib.books, ...Object.keys(this.lib.imported)])].filter((b) => ids.has(b));
-		if (mine.length) pick(`Moje książki (${mine.length})`, mine);
-		pick("Odznacz wszystkie", []);
+		if (mine.length) pick(`My books (${mine.length})`, mine);
+		pick("Clear all", []);
 
 		this.listEl = el.createDiv({ cls: "cs-library-list" });
 		this.footerEl = el.createDiv();
 		this.renderList();
 
 		// Opcje importu
-		new Setting(el).setName("Opcje importu").setHeading();
-		const mats = new Setting(el).setName("Materiały");
+		new Setting(el).setName("Import options").setHeading();
+		const mats = new Setting(el).setName("Content");
 		for (const kind of ["spell", "item", "monster"] as MaterialType[]) {
 			mats.addToggle((t) => {
 				t.setValue(this.lib.materials.includes(kind)).onChange(async (v) => {
@@ -318,12 +327,12 @@ export class LibraryModal extends Modal {
 		mats.controlEl.addClass("cs-import-kinds");
 
 		new Setting(el)
-			.setName("Ten sam wpis w kilku książkach")
-			.setDesc("Np. Fireball jest i w PHB 2014, i w PHB 2024. „Najnowsza wersja” bierze tylko nowszą, gdy zaznaczysz obie książki — karta postaci nie musi wtedy zgadywać.")
+			.setName("Same entry in several books")
+			.setDesc("E.g. Fireball is in both PHB 2014 and PHB 2024. \"Newest version only\" keeps just the newer one when both books are ticked — so the character sheet never has to guess.")
 			.addDropdown((d) =>
 				d
-					.addOption("newest", "Tylko najnowsza wersja")
-					.addOption("all", "Wszystkie wersje (osobne notatki)")
+					.addOption("newest", "Newest version only")
+					.addOption("all", "All versions (separate notes)")
 					.setValue(this.lib.reprints)
 					.onChange(async (v) => {
 						this.lib.reprints = v as "newest" | "all";
@@ -331,26 +340,27 @@ export class LibraryModal extends Modal {
 					})
 			);
 
+		const imageBase = resolveImageBase(this.lib.imageBase, this.source?.label);
 		const img = new Setting(el)
-			.setName("Obrazy")
-			.setDesc(this.lib.imageBase ? `Z: ${this.lib.imageBase}` : "Najpierw podaj adres obrazów (Zmień źródło) — bez niego obrazów nie będzie.")
+			.setName("Images")
+			.setDesc(imageBase ? `From: ${imageBase}` : "Enter an image address first (Change source) — without it there will be no images.")
 			.addDropdown((d) =>
 				d
-					.addOption("none", "Bez obrazów")
-					.addOption("links", "Tylko linki (nic nie pobiera, wymaga internetu)")
-					.addOption("tokens", "Pobierz tokeny potworów")
-					.addOption("all", "Pobierz wszystkie (tokeny i ilustracje)")
+					.addOption("none", "No images")
+					.addOption("links", "Links only (no downloads, needs internet)")
+					.addOption("tokens", "Download monster tokens")
+					.addOption("all", "Download all (tokens and illustrations)")
 					.setValue(this.lib.images)
 					.onChange(async (v) => {
 						this.lib.images = v as typeof this.lib.images;
 						await this.save();
 					})
 			);
-		if (!this.lib.imageBase) img.descEl.addClass("cs-error-text");
+		if (!imageBase) img.descEl.addClass("cs-error-text");
 
 		new Setting(el)
-			.setName("Blok statblock dla potworów")
-			.setDesc("Dla pluginu Fantasy Statblocks.")
+			.setName("Statblock for monsters")
+			.setDesc("For the Fantasy Statblocks plugin.")
 			.addToggle((t) =>
 				t.setValue(this.comp.statblocks).onChange(async (v) => {
 					this.comp.statblocks = v;
@@ -358,12 +368,12 @@ export class LibraryModal extends Modal {
 				})
 			);
 		new Setting(el)
-			.setName("Notatki, które już są")
-			.setDesc("„Zaktualizuj” podmienia tylko część wygenerowaną — Twoje dopiski pod „Moje notatki” zostają.")
+			.setName("Notes that already exist")
+			.setDesc("\"Update\" replaces only the generated part — whatever you wrote under \"My notes\" stays.")
 			.addDropdown((d) =>
 				d
-					.addOption("skip", "Pomiń")
-					.addOption("update", "Zaktualizuj")
+					.addOption("skip", "Skip")
+					.addOption("update", "Update")
 					.setValue(this.comp.overwrite)
 					.onChange(async (v) => {
 						this.comp.overwrite = v as "skip" | "update";
@@ -376,8 +386,8 @@ export class LibraryModal extends Modal {
 		if (imported.length)
 			actions.addButton((b) =>
 				b
-					.setButtonText(`Zaktualizuj moje książki (${imported.length})`)
-					.setTooltip("Pobiera ponownie wszystkie zaimportowane książki i podmienia część wygenerowaną notatek.")
+					.setButtonText(`Update my books (${imported.length})`)
+					.setTooltip("Imports all your imported books again and replaces the generated part of their notes.")
 					.onClick(() => {
 						this.selected = new Set(imported);
 						this.updateRun = true;
@@ -386,7 +396,7 @@ export class LibraryModal extends Modal {
 			);
 		actions.addButton((b) =>
 			b
-				.setButtonText("Dalej: podgląd")
+				.setButtonText("Next: preview")
 				.setCta()
 				.onClick(() => {
 					this.updateRun = false;
@@ -420,14 +430,14 @@ export class LibraryModal extends Modal {
 				});
 				const text = row.createDiv({ cls: "cs-library-book-text" });
 				text.createDiv({ text: b.name, cls: "cs-strong" });
-				const kinds = b.kinds.map((k) => (k === "item" ? `przedmioty (${b.items})` : MATERIAL_LABELS[k].toLowerCase())).join(", ");
-				text.createDiv({ cls: "cs-label", text: `${b.id} · zasady ${b.edition} · ${kinds}` });
+				const kinds = b.kinds.map((k) => (k === "item" ? `items (${b.items})` : MATERIAL_LABELS[k].toLowerCase())).join(", ");
+				text.createDiv({ cls: "cs-label", text: `${b.id} · ${b.edition} rules · ${kinds}` });
 				const imp = this.lib.imported[b.id];
 				if (imp) {
 					const outdated = !!version && !!imp.version && imp.version !== version;
-					const pill = row.createSpan({ cls: `cs-library-pill${outdated ? " is-outdated" : ""}`, text: outdated ? "jest nowsza wersja" : `zaimportowano ${formatDate(imp.date)}` });
-					pill.setAttr("title", `Zaimportowano ${formatDate(imp.date)}${imp.version ? ` (dane ${imp.version})` : ""}`);
-					const del = row.createEl("button", { cls: "clickable-icon cs-library-remove", attr: { "aria-label": `Usuń notatki z ${b.name}` } });
+					const pill = row.createSpan({ cls: `cs-library-pill${outdated ? " is-outdated" : ""}`, text: outdated ? "newer data available" : `imported ${formatDate(imp.date)}` });
+					pill.setAttr("title", `Imported ${formatDate(imp.date)}${imp.version ? ` (data ${imp.version})` : ""}`);
+					const del = row.createEl("button", { cls: "clickable-icon cs-library-remove", attr: { "aria-label": `Delete notes from ${b.name}` } });
 					setIcon(del, "trash-2");
 					del.addEventListener("click", (ev) => {
 						ev.preventDefault();
@@ -437,7 +447,7 @@ export class LibraryModal extends Modal {
 				}
 			}
 		}
-		if (!books.length) list.createDiv({ cls: "cs-label", text: "Brak książek pasujących do filtra." });
+		if (!books.length) list.createDiv({ cls: "cs-label", text: "No books match the filter." });
 		this.renderFooter();
 	}
 
@@ -446,14 +456,14 @@ export class LibraryModal extends Modal {
 		if (!f) return;
 		f.empty();
 		f.addClass("cs-label");
-		f.setText(this.selected.size ? `Zaznaczono ${this.selected.size}: ${[...this.selected].join(", ")}` : "Zaznacz książki, które posiadasz.");
+		f.setText(this.selected.size ? `Selected ${this.selected.size}: ${[...this.selected].join(", ")}` : "Tick the books you own.");
 	}
 
 	/* ---------------- 3. podgląd ---------------- */
 
 	private toPreview() {
-		if (!this.selected.size) return void this.setStatus("Zaznacz przynajmniej jedną książkę.", true);
-		if (!this.lib.materials.length) return void this.setStatus("Zaznacz przynajmniej jeden rodzaj materiałów.", true);
+		if (!this.selected.size) return void this.setStatus("Select at least one book.", true);
+		if (!this.lib.materials.length) return void this.setStatus("Select at least one content type.", true);
 		this.lib.books = [...this.selected];
 		void this.save();
 		this.plan = null;
@@ -479,7 +489,7 @@ export class LibraryModal extends Modal {
 			if (this.cancelled) return;
 			this.plan = plan;
 		} catch (e) {
-			this.setStatus(`Nie udało się przygotować importu: ${(e as Error).message}`, true);
+			this.setStatus(`Could not prepare the import: ${(e as Error).message}`, true);
 			return;
 		} finally {
 			this.running = false;
@@ -496,10 +506,10 @@ export class LibraryModal extends Modal {
 	private renderPreview() {
 		const el = this.contentEl;
 		if (!this.plan) {
-			el.createEl("p", { text: `Przygotowuję notatki z ${this.selected.size} książek…` });
+			el.createEl("p", { text: `Preparing notes from ${this.selected.size} books…` });
 			this.statusEl = el.createDiv({ cls: "cs-import-status" });
 			new Setting(el).addButton((b) =>
-				b.setButtonText("Anuluj").onClick(() => {
+				b.setButtonText("Cancel").onClick(() => {
 					this.cancelled = true;
 					this.screen = "books";
 					this.render();
@@ -512,45 +522,45 @@ export class LibraryModal extends Modal {
 		const pv = this.writer().preview(plan.entries);
 		const kinds = this.lib.materials.map((k) => `${MATERIAL_LABELS[k].toLowerCase()}: ${count(k)}`).join(" · ");
 
-		el.createEl("h4", { text: `${plan.entries.length} notatek — ${kinds}` });
+		el.createEl("h4", { text: `${plan.entries.length} notes — ${kinds}` });
 		const ul = el.createEl("ul", { cls: "cs-library-summary" });
-		ul.createEl("li", { text: `Nowe: ${pv.create} · do aktualizacji: ${pv.update} · pominięte (już są): ${pv.skip}` });
-		if (this.updateRun) ul.createEl("li", { text: "Aktualizacja: podmieniana jest tylko część wygenerowana, Twoje dopiski zostają." });
-		if (plan.reprintsSkipped) ul.createEl("li", { text: `Pominięto starsze wersje wpisów, które mają nowszą wersję w zaznaczonych książkach: ${plan.reprintsSkipped}` });
+		ul.createEl("li", { text: `New: ${pv.create} · to update: ${pv.update} · skipped (already exist): ${pv.skip}` });
+		if (this.updateRun) ul.createEl("li", { text: "Update: only the generated part is replaced, your own notes stay." });
+		if (plan.reprintsSkipped) ul.createEl("li", { text: `Older versions skipped because a newer version is in the selected books: ${plan.reprintsSkipped}` });
 		// Obrazy liczą się tylko dla notatek, które naprawdę zapiszemy (pominięte nie pobierają obrazów)
 		const share = plan.entries.length ? (pv.create + pv.update) / plan.entries.length : 0;
 		const all = estimateImages(this.lib.images === "none" ? [] : plan.entries);
 		const img = { count: Math.round(all.count * share), mb: Math.max(1, Math.round(all.mb * share)) };
-		if (this.lib.images === "links") ul.createEl("li", { text: `Obrazy: ${img.count} linków (nic nie jest pobierane)` });
-		else if (this.lib.images !== "none" && img.count) ul.createEl("li", { text: `Obrazy do pobrania: do ${img.count} (szacunkowo ~${img.mb} MB; nie każdy wpis ma obraz u źródła)` });
+		if (this.lib.images === "links") ul.createEl("li", { text: `Images: ${img.count} links (nothing is downloaded)` });
+		else if (this.lib.images !== "none" && img.count) ul.createEl("li", { text: `Images to download: up to ${img.count} (about ~${img.mb} MB; not every entry has an image at the source)` });
 		ul.createEl("li", { text: `Folder: ${this.comp.folder}` });
 
 		const books = el.createEl("details", { cls: "cs-library-group" });
-		books.createEl("summary", { text: "Z podziałem na książki" });
+		books.createEl("summary", { text: "Per book" });
 		const names = new Map(this.catalog!.books.map((b) => [b.id, b.name]));
 		const tbl = books.createEl("ul");
 		for (const id of this.selected) {
 			const c = plan.perBook[id] ?? {};
 			const parts = (["spell", "item", "monster"] as MaterialType[]).filter((k) => c[k]).map((k) => `${MATERIAL_LABELS[k].toLowerCase()}: ${c[k]}`);
-			tbl.createEl("li", { text: `${names.get(id) ?? id} — ${parts.join(", ") || "nic do importu (np. wszystko ma nowszą wersję)"}` });
+			tbl.createEl("li", { text: `${names.get(id) ?? id} — ${parts.join(", ") || "nothing to import (e.g. everything has a newer version)"}` });
 		}
 		if (plan.warnings.length) {
 			const w = el.createEl("details", { cls: "cs-library-group" });
-			w.createEl("summary", { text: `Uwagi (${plan.warnings.length})` });
+			w.createEl("summary", { text: `Warnings (${plan.warnings.length})` });
 			const wl = w.createEl("ul");
 			for (const msg of plan.warnings.slice(0, 50)) wl.createEl("li", { text: msg });
 		}
 
 		new Setting(el)
 			.addButton((b) =>
-				b.setButtonText("Wstecz").onClick(() => {
+				b.setButtonText("Back").onClick(() => {
 					this.screen = "books";
 					this.render();
 				})
 			)
 			.addButton((b) =>
 				b
-					.setButtonText(pv.create + pv.update ? "Importuj" : "Nic do zapisania")
+					.setButtonText(pv.create + pv.update ? "Import" : "Nothing to save")
 					.setCta()
 					.setDisabled(!(pv.create + pv.update))
 					.onClick(() => {
@@ -566,10 +576,10 @@ export class LibraryModal extends Modal {
 
 	private renderRun() {
 		const el = this.contentEl;
-		el.createEl("h4", { text: this.running ? "Importuję…" : "Import" });
+		el.createEl("h4", { text: this.running ? "Importing…" : "Import" });
 		this.statusEl = el.createDiv({ cls: "cs-import-status" });
 		const s = new Setting(el);
-		if (this.running) s.addButton((b) => b.setButtonText("Anuluj").onClick(() => (this.cancelled = true)));
+		if (this.running) s.addButton((b) => b.setButtonText("Cancel").onClick(() => (this.cancelled = true)));
 	}
 
 	private async run() {
@@ -580,54 +590,54 @@ export class LibraryModal extends Modal {
 		let summaryText = "";
 		let problems: string[] = [];
 		try {
-			const s = await this.writer().write(plan.entries, (d, t) => this.setStatus(`Zapisuję notatki… ${d} / ${t}`), () => this.cancelled);
+			const s = await this.writer().write(plan.entries, (d, t) => this.setStatus(`Saving notes… ${d} / ${t}`), () => this.cancelled);
 			this.plugin.compendium.rebuild();
 			problems = [...plan.warnings, ...s.failed];
-			const imgs = this.lib.images === "tokens" || this.lib.images === "all" ? ` Obrazy: ${s.images} pobranych${s.imagesMissing ? `, ${s.imagesMissing} niedostępnych u źródła` : ""}.` : "";
-			summaryText = `Gotowe: utworzono ${s.created}, zaktualizowano ${s.updated}, pominięto ${s.skipped}.${imgs}${this.cancelled ? " Przerwano przed końcem." : ""}`;
+			const imgs = this.lib.images === "tokens" || this.lib.images === "all" ? ` Images: ${s.images} downloaded${s.imagesMissing ? `, ${s.imagesMissing} unavailable at the source` : ""}.` : "";
+			summaryText = `Done: created ${s.created}, updated ${s.updated}, skipped ${s.skipped}.${imgs}${this.cancelled ? " Stopped before the end." : ""}`;
 			if (!this.cancelled) {
 				for (const id of this.selected) this.lib.imported[id] = { date: today(), version: this.catalog?.version };
 				await this.save();
 			}
 		} catch (e) {
-			summaryText = `Przerwano: ${(e as Error).message}`;
+			summaryText = `Stopped: ${(e as Error).message}`;
 		} finally {
 			this.running = false;
 		}
 
 		const logPath = problems.length ? await this.writeLog(summaryText, problems) : null;
 		this.render();
-		this.setStatus(problems.length ? `${summaryText}\nUwagi: ${problems.length} — szczegóły w notatce z logiem.` : summaryText, summaryText.startsWith("Przerwano"));
+		this.setStatus(problems.length ? `${summaryText}\nWarnings: ${problems.length} — details in the log note.` : summaryText, summaryText.startsWith("Stopped"));
 		new Notice(summaryText, 8000);
 		const s = new Setting(this.contentEl);
 		if (logPath)
 			s.addButton((b) =>
-				b.setButtonText("Otwórz log").onClick(async () => {
+				b.setButtonText("Open log").onClick(async () => {
 					const f = this.app.vault.getAbstractFileByPath(logPath);
 					if (f instanceof TFile) await this.app.workspace.getLeaf(true).openFile(f);
 					this.close();
 				})
 			);
 		s.addButton((b) =>
-			b.setButtonText("Wróć do listy książek").onClick(() => {
+			b.setButtonText("Back to the book list").onClick(() => {
 				this.screen = "books";
 				this.render();
 			})
 		);
-		s.addButton((b) => b.setButtonText("Zamknij").setCta().onClick(() => this.close()));
+		s.addButton((b) => b.setButtonText("Close").setCta().onClick(() => this.close()));
 	}
 
 	/** Notatka z problemami ostatniego importu (nadpisywana przy każdym imporcie). */
 	private async writeLog(summary: string, problems: string[]): Promise<string | null> {
-		const path = normalizePath(`${this.comp.folder}/Import 5etools — log.md`);
+		const path = normalizePath(`${this.comp.folder}/5etools import log.md`);
 		const text = [
-			`# Import 5etools — ${formatDate(today())}`,
+			`# 5etools import — ${formatDate(today())}`,
 			"",
 			summary,
 			"",
-			`Książki: ${[...this.selected].join(", ")}`,
+			`Books: ${[...this.selected].join(", ")}`,
 			"",
-			"## Uwagi",
+			"## Warnings",
 			"",
 			...problems.map((p) => `- ${p}`),
 			"",
@@ -653,8 +663,8 @@ export class LibraryModal extends Modal {
 
 		const ok = await confirm(
 			this.app,
-			`Usunąć notatki z „${book.name}”?`,
-			`Do kosza trafi ${remove.length} notatek (z ich obrazami).${keep.length ? ` ${keep.length} notatek z Twoimi dopiskami pod „Moje notatki” zostanie.` : ""}`
+			`Delete notes from "${book.name}"?`,
+			`${remove.length} notes (with their images) will be moved to the trash.${keep.length ? ` ${keep.length} notes with your own text under \"My notes\" will stay.` : ""}`
 		);
 		if (!ok) return;
 		const imagesDir = normalizePath(`${this.comp.folder}/Images`) + "/";
@@ -674,7 +684,7 @@ export class LibraryModal extends Modal {
 		this.selected.delete(book.id);
 		await this.save();
 		idx.rebuild();
-		new Notice(`Usunięto ${remove.length} notatek i ${images} obrazów z „${book.name}”.${keep.length ? ` Zostawiono ${keep.length} z Twoimi dopiskami.` : ""}`);
+		new Notice(`Deleted ${remove.length} notes and ${images} images from "${book.name}".${keep.length ? ` Kept ${keep.length} with your own notes.` : ""}`);
 		this.render();
 	}
 }
@@ -687,10 +697,10 @@ function confirm(app: App, title: string, text: string): Promise<boolean> {
 		m.setTitle(title);
 		m.contentEl.createEl("p", { text });
 		new Setting(m.contentEl)
-			.addButton((b) => b.setButtonText("Anuluj").onClick(() => m.close()))
+			.addButton((b) => b.setButtonText("Cancel").onClick(() => m.close()))
 			.addButton((b) =>
 				b
-					.setButtonText("Usuń")
+					.setButtonText("Delete")
 					.setWarning()
 					.onClick(() => {
 						answered = true;

@@ -79,10 +79,10 @@ function urlSource(base: string): DataSource {
 /** Otwiera źródło ze ścieżki lub adresu i sprawdza, że są w nim dane 5etools. */
 export async function openSource(app: App, kind: "url" | "path", location: string): Promise<DataSource> {
 	const loc = location.trim();
-	if (!loc) throw new Error("podaj adres albo ścieżkę");
+	if (!loc) throw new Error("enter an address or a path");
 
 	if (kind === "url") {
-		if (!isUrl(loc)) throw new Error("adres musi zaczynać się od http:// albo https://");
+		if (!isUrl(loc)) throw new Error("the address must start with http:// or https://");
 		// Strona 5etools ma dane w podfolderze data/; kopia może wskazywać od razu na data/
 		const base = loc.replace(/\/+$/, "").replace(/\/[^/]+\.html?$/i, "");
 		const errors: string[] = [];
@@ -95,19 +95,19 @@ export async function openSource(app: App, kind: "url" | "path", location: strin
 				errors.push((e as Error).message);
 			}
 		}
-		throw new Error(`nie znalazłem danych 5etools pod tym adresem (${errors[errors.length - 1]})`);
+		throw new Error(`no 5etools data found at this address (${errors[errors.length - 1]})`);
 	}
 
 	const onDisk = isAbsolute(loc);
 	const fs = onDisk ? nodeFs() : null;
-	if (onDisk && !fs) throw new Error("ścieżki spoza vaulta działają tylko w aplikacji na komputer — na telefonie wskaż plik w vaulcie");
+	if (onDisk && !fs) throw new Error("paths outside the vault only work in the desktop app — on mobile, pick a file in the vault");
 	const files = fs ? diskFiles(fs) : vaultFiles(app);
-	if (!(await files.exists(loc))) throw new Error(`nie ma „${loc}”${onDisk ? "" : " w vaulcie"}`);
+	if (!(await files.exists(loc))) throw new Error(`"${loc}" does not exist${onDisk ? "" : " in the vault"}`);
 
 	if (isZip(loc)) return zipSource(await files.readBinary(loc), loc.split(/[\\/]/).pop() ?? loc);
-	if (!(await files.isFolder(loc))) throw new Error("wskaż folder albo plik .zip");
+	if (!(await files.isFolder(loc))) throw new Error("pick a folder or a .zip file");
 	const dir = await findDataFolder(files, loc);
-	if (!dir) throw new Error("w tym folderze nie ma danych 5etools (szukałem spells/index.json i bestiary/index.json)");
+	if (!dir) throw new Error("this folder has no 5etools data (looked for spells/index.json and bestiary/index.json)");
 	return { label: dir, read: (rel) => files.readText(files.join(dir, rel)) };
 }
 

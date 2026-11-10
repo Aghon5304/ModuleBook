@@ -37,7 +37,7 @@ async function allPages(io: Io, first: string, opts?: FetchOptions, label?: stri
 	let url: string | null = first;
 	while (url && !opts?.isCancelled()) {
 		const page = await io.getJson(url);
-		if (!isObj(page)) throw new Error(`Nieoczekiwana odpowiedź z ${url}`);
+		if (!isObj(page)) throw new Error(`Unexpected response from ${url}`);
 		for (const r of arr(page.results)) if (isObj(r)) out.push(r);
 		if (label && opts) opts.onProgress(`${label}: ${out.length}${num(page.count) ? ` / ${page.count}` : ""}`);
 		url = str(page.next) ?? null;
@@ -163,10 +163,10 @@ export function createOpen5e(io: Io): Provider {
 		id: "open5e",
 		label: "Open5e (API)",
 		defaultUrl: "https://api.open5e.com",
-		urlHint: "Adres API Open5e. Domyślny działa od razu.",
+		urlHint: "Open5e API address. The default works out of the box.",
 		multiline: false,
 		materials: ["spell", "item", "monster"],
-		licenseNote: "Otwarte treści: SRD 5.1/5.2 od Wizards of the Coast i materiały innych wydawców na licencjach OGL, ORC lub Creative Commons. Licencja każdego źródła jest podana przy jego nazwie.",
+		licenseNote: "Open content: SRD 5.1/5.2 by Wizards of the Coast and content from other publishers under OGL, ORC or Creative Commons licenses. Each source shows its license next to its name.",
 
 		async listSources(url) {
 			const docs = await allPages(io, `${trimBase(url)}/v2/documents/?format=json&limit=100`);
@@ -189,7 +189,7 @@ export function createOpen5e(io: Io): Provider {
 			for (const kind of opts.kinds) {
 				for (const doc of opts.sources) {
 					if (opts.isCancelled()) break;
-					const label = `${kind === "spell" ? "Czary" : kind === "item" ? "Przedmioty" : "Potwory"} (${doc})`;
+					const label = `${kind === "spell" ? "Spells" : kind === "item" ? "Items" : "Monsters"} (${doc})`;
 					let rows: Record<string, unknown>[];
 					try {
 						rows = await allPages(io, `${base}/v2/${ENDPOINTS[kind]}/?document__key=${encodeURIComponent(doc)}&format=json&limit=100`, opts, label);

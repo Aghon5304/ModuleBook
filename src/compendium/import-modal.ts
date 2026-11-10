@@ -35,7 +35,7 @@ export class ImportModal extends Modal {
 	}
 
 	onOpen() {
-		this.setTitle("Pobierz materiały do kompendium");
+		this.setTitle("Import compendium content");
 		this.render();
 	}
 
@@ -52,8 +52,8 @@ export class ImportModal extends Modal {
 
 		// 1. Źródło
 		new Setting(el)
-			.setName("1. Źródło")
-			.setDesc("Skąd pobrać dane.")
+			.setName("1. Source")
+			.setDesc("Where to get the data from.")
 			.addDropdown((d) => {
 				for (const prov of Object.values(this.plugin.providers)) d.addOption(prov.id, prov.label);
 				d.setValue(this.providerId).onChange((v) => {
@@ -68,20 +68,20 @@ export class ImportModal extends Modal {
 		el.createDiv({ cls: "cs-import-note", text: p.licenseNote });
 		if (this.providerId === "5etools")
 			new Setting(el)
-				.setName("Masz cały folder data/ albo ZIP z 5etools?")
-				.setDesc("Biblioteka 5etools sama znajdzie pliki, pokaże pełne nazwy książek i podgląd importu.")
+				.setName("Have the whole 5etools data/ folder or a ZIP?")
+				.setDesc("The 5etools Library finds the files itself and shows full book names and an import preview.")
 				.addButton((b) =>
-					b.setButtonText("Otwórz Bibliotekę 5etools").onClick(() => {
+					b.setButtonText("Open 5etools Library").onClick(() => {
 						this.close();
 						new LibraryModal(this.plugin).open();
 					})
 				);
 
 		// 2. Adres
-		const urlSetting = new Setting(el).setName("2. Adres źródła").setDesc(p.urlHint);
+		const urlSetting = new Setting(el).setName("2. Source address").setDesc(p.urlHint);
 		if (p.multiline) {
 			urlSetting.addTextArea((t) => {
-				t.setPlaceholder("https://…/data/spells/index.json\nDane/5etools/items.json").setValue(this.url).onChange((v) => {
+				t.setPlaceholder("https://…/data/spells/index.json\nData/5etools/items.json").setValue(this.url).onChange((v) => {
 					this.url = v;
 					this.sources = null;
 				});
@@ -97,7 +97,7 @@ export class ImportModal extends Modal {
 			);
 			if (this.url !== p.defaultUrl)
 				urlSetting.addExtraButton((b) =>
-					b.setIcon("rotate-ccw").setTooltip("Przywróć domyślny adres").onClick(() => {
+					b.setIcon("rotate-ccw").setTooltip("Restore default address").onClick(() => {
 						this.url = p.defaultUrl;
 						this.render();
 					})
@@ -105,7 +105,7 @@ export class ImportModal extends Modal {
 		}
 
 		// 3. Materiały
-		const mats = new Setting(el).setName("3. Materiały").setDesc("Co pobrać.");
+		const mats = new Setting(el).setName("3. Content").setDesc("What to import.");
 		for (const kind of p.materials) {
 			mats.addToggle((t) => {
 				t.setValue(this.kinds.has(kind)).setTooltip(MATERIAL_LABELS[kind]).onChange((v) => {
@@ -120,21 +120,21 @@ export class ImportModal extends Modal {
 
 		// 4. Książki / dokumenty
 		const srcSetting = new Setting(el)
-			.setName("4. Książki i dokumenty")
-			.setDesc(this.sources ? `Zaznaczono ${this.selected.size} z ${this.sources.length}.` : "Wczytaj listę dostępnych źródeł z podanego adresu.")
+			.setName("4. Books and documents")
+			.setDesc(this.sources ? `${this.selected.size} of ${this.sources.length} selected.` : "Load the list of available sources from the address.")
 			.addButton((b) =>
-				b.setButtonText(this.sources ? "Odśwież listę" : "Wczytaj listę").onClick(() => this.loadSources())
+				b.setButtonText(this.sources ? "Refresh list" : "Load list").onClick(() => this.loadSources())
 			);
 		if (this.sources) this.renderSources(el, srcSetting);
 
 		// 5. Zapis
 		new Setting(el)
-			.setName("5. Zapis")
-			.setDesc(`Folder: ${this.settings.folder} (zmienisz go w ustawieniach pluginu).`)
+			.setName("5. Saving")
+			.setDesc(`Folder: ${this.settings.folder} (change it in the plugin settings).`)
 			.addDropdown((d) =>
 				d
-					.addOption("skip", "Pomiń istniejące notatki")
-					.addOption("update", "Zaktualizuj istniejące notatki")
+					.addOption("skip", "Skip existing notes")
+					.addOption("update", "Update existing notes")
 					.setValue(this.settings.overwrite)
 					.onChange(async (v) => {
 						this.settings.overwrite = v as "skip" | "update";
@@ -142,8 +142,8 @@ export class ImportModal extends Modal {
 					})
 			);
 		new Setting(el)
-			.setName("Obrazy")
-			.setDesc("Pobiera obrazy, jeśli źródło je ma, zapisuje je w folderze Images i osadza w notatkach.")
+			.setName("Images")
+			.setDesc("Downloads images when the source has them, saves them in the Images folder and embeds them in the notes.")
 			.addToggle((t) =>
 				t.setValue(this.settings.images).onChange(async (v) => {
 					this.settings.images = v;
@@ -153,8 +153,8 @@ export class ImportModal extends Modal {
 			);
 		if (this.settings.images && this.providerId === "5etools")
 			new Setting(el)
-				.setName("Adres obrazów 5etools (opcjonalnie)")
-				.setDesc("Adres URL albo folder w vaulcie z obrazami 5etools (np. katalog z podfolderami bestiary/, items/). Potrzebny dla obrazów z plików fluff i tokenów potworów. Obrazy z pełnym adresem w danych pobierają się bez tego.")
+				.setName("5etools image address (optional)")
+				.setDesc("A URL or vault folder with 5etools images (e.g. a folder with bestiary/ and items/ subfolders). Needed for images from fluff files and monster tokens. Images with a full address in the data download without it.")
 				.addText((t) =>
 					t.setPlaceholder("https://…/img").setValue(this.settings.imageBase).onChange(async (v) => {
 						this.settings.imageBase = v.trim();
@@ -163,8 +163,8 @@ export class ImportModal extends Modal {
 				);
 		if (this.kinds.has("monster"))
 			new Setting(el)
-				.setName("Blok statblock dla potworów")
-				.setDesc("Dodaje blok ```statblock, który wyświetla plugin Fantasy Statblocks.")
+				.setName("Statblock for monsters")
+				.setDesc("Adds a ```statblock block, rendered by the Fantasy Statblocks plugin.")
 				.addToggle((t) =>
 					t.setValue(this.settings.statblocks).onChange(async (v) => {
 						this.settings.statblocks = v;
@@ -173,10 +173,10 @@ export class ImportModal extends Modal {
 				);
 
 		new Setting(el)
-			.addButton((b) => b.setButtonText("Zamknij").onClick(() => this.close()))
+			.addButton((b) => b.setButtonText("Close").onClick(() => this.close()))
 			.addButton((b) =>
 				b
-					.setButtonText(this.running ? "Anuluj" : "Pobierz")
+					.setButtonText(this.running ? "Cancel" : "Import")
 					.setCta()
 					.onClick(() => (this.running ? (this.cancelled = true) : this.run()))
 			);
@@ -186,19 +186,19 @@ export class ImportModal extends Modal {
 	private renderSources(el: HTMLElement, setting: Setting) {
 		const all = this.sources ?? [];
 		setting.addButton((b) =>
-			b.setButtonText("Zaznacz widoczne").onClick(() => {
+			b.setButtonText("Select visible").onClick(() => {
 				for (const s of this.visibleSources()) this.selected.add(s.key);
 				this.render();
 			})
 		);
 		setting.addButton((b) =>
-			b.setButtonText("Odznacz").onClick(() => {
+			b.setButtonText("Clear").onClick(() => {
 				this.selected.clear();
 				this.render();
 			})
 		);
 		if (all.length > 8) {
-			const search = el.createEl("input", { cls: "cs-import-search", attr: { type: "search", placeholder: "Filtruj źródła…" } });
+			const search = el.createEl("input", { cls: "cs-import-search", attr: { type: "search", placeholder: "Filter sources…" } });
 			search.value = this.filter;
 			search.addEventListener("input", () => {
 				this.filter = search.value;
@@ -238,10 +238,10 @@ export class ImportModal extends Modal {
 
 	private async loadSources() {
 		if (!this.url.trim()) {
-			new Notice("Podaj adres źródła.");
+			new Notice("Enter a source address.");
 			return;
 		}
-		this.setStatus("Wczytuję listę źródeł…");
+		this.setStatus("Loading the source list…");
 		try {
 			this.sources = await this.provider.listSources(this.url);
 			// Pierwsze wczytanie Open5e: zaznacz SRD
@@ -250,9 +250,9 @@ export class ImportModal extends Modal {
 			const keys = new Set(this.sources.map((s) => s.key));
 			for (const k of [...this.selected]) if (!keys.has(k)) this.selected.delete(k);
 			this.render();
-			if (!this.sources.length) this.setStatus("Nie znaleziono żadnych źródeł pod tym adresem.", "error");
+			if (!this.sources.length) this.setStatus("No sources found at this address.", "error");
 		} catch (e) {
-			this.setStatus(`Nie udało się wczytać źródeł: ${(e as Error).message}`, "error");
+			this.setStatus(`Could not load sources: ${(e as Error).message}`, "error");
 		}
 	}
 
@@ -265,9 +265,9 @@ export class ImportModal extends Modal {
 	}
 
 	private async run() {
-		if (!this.url.trim()) return void new Notice("Podaj adres źródła.");
-		if (!this.kinds.size) return void new Notice("Zaznacz przynajmniej jeden rodzaj materiałów.");
-		if (!this.selected.size) return void new Notice("Wczytaj listę i zaznacz przynajmniej jedno źródło.");
+		if (!this.url.trim()) return void new Notice("Enter a source address.");
+		if (!this.kinds.size) return void new Notice("Select at least one content type.");
+		if (!this.selected.size) return void new Notice("Load the list and select at least one source.");
 
 		this.saveSelection();
 		await this.plugin.saveSettings();
@@ -284,22 +284,22 @@ export class ImportModal extends Modal {
 				statblocks: this.settings.statblocks,
 				images: this.settings.images,
 				imageBase: this.settings.imageBase,
-				onProgress: (t) => this.setStatus(`Pobieram… ${t}`),
+				onProgress: (t) => this.setStatus(`Importing… ${t}`),
 				isCancelled,
 			});
-			if (this.cancelled) throw new Error("anulowano");
+			if (this.cancelled) throw new Error("cancelled");
 			const writer = new CompendiumWriter(this.app, this.settings.folder, this.settings.overwrite, this.settings.images ? fetchImage : undefined);
-			const s = await writer.write(entries, (d, t) => this.setStatus(`Zapisuję notatki… ${d} / ${t}`), isCancelled);
+			const s = await writer.write(entries, (d, t) => this.setStatus(`Saving notes… ${d} / ${t}`), isCancelled);
 			this.plugin.compendium.rebuild();
 
 			const counts = kinds.map((k) => `${MATERIAL_LABELS[k].toLowerCase()}: ${entries.filter((e) => e.kind === k).length}`).join(", ");
 			const problems = [...warnings, ...s.failed];
-			const imgs = this.settings.images ? ` Obrazy: ${s.images} pobranych${s.imagesMissing ? `, ${s.imagesMissing} niedostępnych u źródła` : ""}.` : "";
-			const summary = `Gotowe (${counts}). Utworzono ${s.created}, zaktualizowano ${s.updated}, pominięto ${s.skipped}.${imgs}${this.cancelled ? " Przerwano przed końcem." : ""}`;
-			this.setStatus(problems.length ? `${summary}\nProblemy (${problems.length}):\n${problems.slice(0, 8).join("\n")}` : summary, problems.length ? "error" : undefined);
+			const imgs = this.settings.images ? ` Images: ${s.images} downloaded${s.imagesMissing ? `, ${s.imagesMissing} unavailable at the source` : ""}.` : "";
+			const summary = `Done (${counts}). Created ${s.created}, updated ${s.updated}, skipped ${s.skipped}.${imgs}${this.cancelled ? " Stopped before the end." : ""}`;
+			this.setStatus(problems.length ? `${summary}\nProblems (${problems.length}):\n${problems.slice(0, 8).join("\n")}` : summary, problems.length ? "error" : undefined);
 			new Notice(summary, 8000);
 		} catch (e) {
-			this.setStatus(`Przerwano: ${(e as Error).message}`, "error");
+			this.setStatus(`Stopped: ${(e as Error).message}`, "error");
 		} finally {
 			this.running = false;
 			const status = this.statusEl?.getText() ?? "";

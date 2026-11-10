@@ -23,9 +23,9 @@ const clone = <T>(v: T): T => (v === undefined ? v : (JSON.parse(JSON.stringify(
 export function resolveCopy(o: Obj, lookup: CopyLookup, warn: (msg: string) => void = () => {}, depth = 0): Obj {
 	const c = o._copy;
 	if (!isObj(c)) return o;
-	if (depth > 8) throw new Error("zbyt długi łańcuch kopii (_copy)");
+	if (depth > 8) throw new Error("copy chain (_copy) is too long");
 	const baseRaw = lookup(str(c.name) ?? "", str(c.source) ?? "");
-	if (!baseRaw) throw new Error(`brak wpisu bazowego „${c.name}” (${c.source})`);
+	if (!baseRaw) throw new Error(`base entry "${c.name}" (${c.source}) not found`);
 	const base = resolveCopy(baseRaw, lookup, warn, depth + 1);
 	const preserve = isObj(c._preserve) ? c._preserve : {};
 
@@ -63,9 +63,9 @@ function applyMods(out: Obj, mods: Obj, warn: (msg: string) => void) {
 			const mode = str(m.mode) ?? "";
 			const root = prop === "*" || prop === "_";
 			try {
-				if (root ? !applyRootMod(out, mode, m) : !applyPropMod(target, field, mode, m)) warn(`nieobsługiwana zmiana „${mode}” w kopii „${out.name}”`);
+				if (root ? !applyRootMod(out, mode, m) : !applyPropMod(target, field, mode, m)) warn(`unsupported change "${mode}" in copy "${out.name}"`);
 			} catch (e) {
-				warn(`„${out.name}”: ${(e as Error).message}`);
+				warn(`"${out.name}": ${(e as Error).message}`);
 			}
 		}
 	}

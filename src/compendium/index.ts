@@ -56,6 +56,30 @@ export class CompendiumIndex extends Events {
 		return this.files.filter((h) => h.kind === kind).sort((a, b) => a.file.basename.localeCompare(b.file.basename));
 	}
 
+	/** Wyszukiwanie po nazwie, aliasach i nazwie pliku: najpierw początek nazwy, potem początek słowa, potem fragment. */
+	search(kind: MaterialType, query: string): CompendiumHit[] {
+		const q = query.trim().toLowerCase();
+		const names = (h: CompendiumHit) =>
+			[h.fm.name, ...(Array.isArray(h.fm.aliases) ? h.fm.aliases : []), h.file.basename].filter((x): x is string => typeof x === "string").map((x) => x.toLowerCase());
+		const scored: { h: CompendiumHit; score: number }[] = [];
+		for (const h of this.list(kind)) {
+			const n = names(h);
+			const score = !q || n.some((x) => x.startsWith(q)) ? 0 : n.some((x) => x.split(/\s+/).some((w) => w.startsWith(q))) ? 1 : n.some((x) => x.includes(q)) ? 2 : -1;
+			if (score >= 0) scored.push({ h, score });
+		}
+		return scored.sort((a, b) => a.score - b.score || a.h.file.basename.localeCompare(b.h.file.basename)).map((x) => x.h);
+	}
+
+	/**
+	 * Tekst do wpisania w bloku postaci: sama nazwa, a gdy ta sama nazwa jest w kilku źródłach —
+	 * link do konkretnej notatki, żeby karta trafiła we właściwą.
+	 */
+	entryRef(hit: CompendiumHit, sourcePath: string): { name: string; ref: string; ambiguous: boolean } {
+		const name = typeof hit.fm.name === "string" ? hit.fm.name : hit.file.basename;
+		const ambiguous = this.list(hit.kind).filter((h) => h.fm.name === name).length > 1;
+		return { name, ambiguous, ref: ambiguous ? `[[${this.linkText(hit, sourcePath)}|${name}]]` : name };
+	}
+
 	count(kind: MaterialType) {
 		return this.files.filter((h) => h.kind === kind).length;
 	}

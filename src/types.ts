@@ -185,6 +185,7 @@ export interface SheetSettings {
 	presets: Record<string, string[]>;
 	layout: "full" | "compact";
 	rolls: boolean; // rzuty kośćmi po kliknięciu (domyślnie wyłączone — karta „papierowa”)
+	hideState: boolean; // chowa właściwość `cs` (stan karty) w panelu Właściwości notatki
 }
 
 export interface PluginSettings {
@@ -205,13 +206,14 @@ export const DEFAULT_SETTINGS: PluginSettings = {
 	sheet: {
 		defaultSections: [...DEFAULT_SECTIONS],
 		presets: {
-			walka: ["hp", "combat", "attacks"],
-			statystyki: ["abilities", "skills"],
-			czary: ["spellcasting", "spells"],
-			"drużyna": ["header", "ac", "hp", "passive", "conditions"],
+			fight: ["hp", "combat", "attacks"],
+			stats: ["abilities", "skills"],
+			magic: ["spellcasting", "spells"],
+			party: ["header", "ac", "hp", "passive", "conditions"],
 		},
 		layout: "full",
 		rolls: false,
+		hideState: true,
 	},
 	rollMode: "normal",
 	encounter: { round: 1, activeId: null, combatants: [] },

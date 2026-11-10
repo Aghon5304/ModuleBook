@@ -1,5 +1,5 @@
 import { App, TFile, TFolder, normalizePath, stringifyYaml } from "obsidian";
-import { CompendiumEntry, GEN_END, GEN_START, MATERIAL_FOLDERS, attachImages, imageExt } from "./common";
+import { CompendiumEntry, GEN_END, GEN_START, MATERIAL_FOLDERS, MY_NOTES, attachImages, findGenerated, imageExt, isLegacyTag } from "./common";
 import type { ImageData } from "./providers";
 
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
@@ -19,7 +19,7 @@ export interface WriteSummary {
 }
 
 const FORBIDDEN = /[\\/:*?"<>|#^[\]]/g;
-export const safeName = (name: string) => name.replace(FORBIDDEN, "").replace(/\s+/g, " ").trim() || "Bez nazwy";
+export const safeName = (name: string) => name.replace(FORBIDDEN, "").replace(/\s+/g, " ").trim() || "Untitled";
 
 /** Zapisuje wpisy jako notatki: <folder>/<Spells|Items|Monsters>/<Nazwa>.md */
 export class CompendiumWriter {
@@ -68,12 +68,12 @@ export class CompendiumWriter {
 			cur = cur ? `${cur}/${p}` : p;
 			const existing = this.app.vault.getAbstractFileByPath(cur);
 			if (!existing) await this.app.vault.createFolder(cur);
-			else if (!(existing instanceof TFolder)) throw new Error(`${cur} istnieje i nie jest folderem`);
+			else if (!(existing instanceof TFolder)) throw new Error(`${cur} exists and is not a folder`);
 		}
 	}
 
 	private noteText(e: CompendiumEntry): string {
-		return `---\n${stringifyYaml(e.fm)}---\n${GEN_START}\n${e.body}\n${GEN_END}\n\n## Moje notatki\n\n`;
+		return `---\n${stringifyYaml(e.fm)}---\n${GEN_START}\n${e.body}\n${GEN_END}\n\n${MY_NOTES}\n\n`;
 	}
 
 	async write(entries: CompendiumEntry[], onProgress: (done: number, total: number) => void, isCancelled: () => boolean): Promise<WriteSummary> {
@@ -170,17 +170,19 @@ export class CompendiumWriter {
 	private async update(file: TFile, e: CompendiumEntry): Promise<boolean> {
 		let replaced = false;
 		await this.app.vault.process(file, (text) => {
-			const start = text.indexOf(GEN_START);
-			const end = text.indexOf(GEN_END);
-			if (start === -1 || end === -1 || end < start) return text; // użytkownik usunął znaczniki — nie ruszamy
+			const g = findGenerated(text);
+			if (!g) return text; // użytkownik usunął znaczniki — nie ruszamy
 			replaced = true;
-			return text.slice(0, start + GEN_START.length) + `\n${e.body}\n` + text.slice(end);
+			// Znaczniki zapisujemy na nowo (dawne, polskie zamieniają się na obecne)
+			return text.slice(0, g.start) + `${GEN_START}\n${e.body}\n${GEN_END}` + text.slice(g.end);
 		});
 		if (!replaced) return false;
 		await this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
 			for (const [k, v] of Object.entries(e.fm)) {
 				if (k === "aliases" || k === "tags") {
-					const merged = new Set([...(Array.isArray(fm[k]) ? (fm[k] as unknown[]) : []), ...(v as unknown[])]);
+					// Dawne tagi „kompendium/…” zastępują nowe „compendium/…”; tagi użytkownika zostają
+					const own = (Array.isArray(fm[k]) ? (fm[k] as unknown[]) : []).filter((t) => !(k === "tags" && isLegacyTag(t)));
+					const merged = new Set([...own, ...(v as unknown[])]);
 					fm[k] = [...merged];
 				} else fm[k] = v;
 			}

@@ -11,7 +11,7 @@ export async function get(url: string) {
 		return await requestUrl({ url, method: "GET", headers: { Accept: "application/json" } });
 	} catch (e) {
 		const status = (e as { status?: number }).status;
-		throw new Error(status ? `HTTP ${status} — ${url}` : `brak połączenia z ${new URL(url).host}`);
+		throw new Error(status ? `HTTP ${status} — ${url}` : `cannot connect to ${new URL(url).host}`);
 	}
 }
 
@@ -25,14 +25,14 @@ export function createIo(app: App): Io {
 		async readText(pathOrUrl) {
 			if (isUrl(pathOrUrl)) return (await get(pathOrUrl)).text;
 			const path = normalizePath(pathOrUrl);
-			if (!(await adapter.exists(path))) throw new Error(`Nie ma pliku „${path}” w vaulcie`);
+			if (!(await adapter.exists(path))) throw new Error(`File "${path}" is not in the vault`);
 			return adapter.read(path);
 		},
 		async expand(input) {
 			if (isUrl(input)) return [input];
 			const path = normalizePath(input);
 			const stat = await adapter.stat(path);
-			if (!stat) throw new Error(`Nie ma „${path}” w vaulcie`);
+			if (!stat) throw new Error(`"${path}" is not in the vault`);
 			if (stat.type === "file") return [path];
 			const files: string[] = [];
 			const walk = async (dir: string) => {
@@ -41,7 +41,7 @@ export function createIo(app: App): Io {
 				for (const sub of list.folders) await walk(sub);
 			};
 			await walk(path);
-			if (!files.length) throw new Error(`W folderze „${path}” nie ma plików .json`);
+			if (!files.length) throw new Error(`The folder "${path}" has no .json files`);
 			return files.sort();
 		},
 	};

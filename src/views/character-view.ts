@@ -23,7 +23,7 @@ export class CharacterView extends ItemView {
 	}
 
 	getDisplayText() {
-		return this.file ? `Postać: ${this.file.basename}` : "Karta postaci";
+		return this.file ? `Character: ${this.file.basename}` : "Character sheet";
 	}
 
 	getIcon() {
@@ -81,25 +81,27 @@ export class CharacterView extends ItemView {
 		el.addClass("cs-view");
 
 		const bar = el.createDiv({ cls: "cs-view-bar" });
-		const title = bar.createDiv({ cls: "cs-view-title", text: file ? file.basename : "Brak postaci" });
+		const title = bar.createDiv({ cls: "cs-view-title", text: file ? file.basename : "No character" });
 		if (file) {
 			title.addClass("cs-clickable");
 			this.inner.registerDomEvent(title, "click", () => this.app.workspace.getLeaf(false).openFile(file));
 		}
 		const isPinned = !!file && this.plugin.settings.pinnedCharacter === file.path;
-		const pin = bar.createEl("button", { cls: "clickable-icon", attr: { "aria-label": isPinned ? "Odepnij" : "Przypnij tę postać" } });
+		const pin = bar.createEl("button", { cls: "clickable-icon", attr: { "aria-label": isPinned ? "Unpin" : "Pin this character" } });
 		setIcon(pin, isPinned ? "pin-off" : "pin");
 		pin.toggleClass("is-active", isPinned);
 		pin.disabled = !file;
 		this.inner.registerDomEvent(pin, "click", () => this.plugin.setPinned(isPinned ? null : file?.path ?? null));
 
 		if (error) {
-			el.createDiv({ cls: "cs-error", text: `Błąd w YAML karty postaci: ${error}` });
+			el.createDiv({ cls: "cs-error", text: `YAML error in the character sheet: ${error}` });
 		} else if (!loaded) {
 			el.createDiv({
 				cls: "cs-empty",
-				text: "Otwórz notatkę z blokiem ```character albo przypnij postać, żeby zobaczyć tu jej kartę.",
+				text: "Open a note with a ```character block, or pin a character, to see its sheet here.",
 			});
+			const create = el.createEl("button", { text: "+ New character", cls: "cs-btn mod-cta cs-add-row" });
+			this.inner.registerDomEvent(create, "click", () => this.plugin.newCharacter());
 		} else {
 			// Panel pokazuje domyślny zestaw sekcji z ustawień (pole `sheet` w bloku dotyczy notatki)
 			const s = this.plugin.settings.sheet;

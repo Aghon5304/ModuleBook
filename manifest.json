@@ -3,7 +3,7 @@
 	"name": "D&D Character Sheet",
 	"version": "0.8.0",
 	"minAppVersion": "1.7.2",
-	"description": "Karta postaci D&D 5e, spellista, ekwipunek, panele boczne i tracker inicjatywy oraz pobieranie czarów, przedmiotów i potworów z otwartych źródeł.",
+	"description": "A paper-like D&D 5e character sheet in your notes: spell list, inventory, side panels and an initiative tracker, plus a compendium of spells, items and monsters from open sources, your 5etools books or homebrew.",
 	"author": "Oliwier",
 	"isDesktopOnly": false
 }

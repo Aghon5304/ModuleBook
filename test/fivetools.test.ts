@@ -2,10 +2,11 @@
 // Opcjonalnie na prawdziwych danych: FIVETOOLS_DATA=<folder data/> albo FIVETOOLS_ZIP=<plik .zip>
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { hasUserContent } from "../src/compendium/common";
+import { GEN_END, GEN_START, findGenerated, hasUserContent } from "../src/compendium/common";
+import { migratePresets, resolveView } from "../src/view-config";
 import { alignmentText, convertTags, fivetoolsItem, fivetoolsMonster, fivetoolsSpell, magicVariantToItem, renderEntries } from "../src/compendium/fivetools";
 import { resolveCopy } from "../src/compendium/fivetools-copy";
-import { DataSource, FiveToolsLibrary, findDataPrefix } from "../src/compendium/fivetools-library";
+import { DataSource, FiveToolsLibrary, findDataPrefix, resolveImageBase } from "../src/compendium/fivetools-library";
 import { zipSource } from "../src/compendium/fivetools-zip";
 
 let n = 0;
@@ -179,7 +180,7 @@ test("_copy: kopiowanie, nadpisywanie, tryby _mod", () => {
 	assert.equal(out.skill.investigation, "+16", "INT 26 (+8) + PB 8");
 	assert.deepEqual(out.spellcasting[0].spells["7"].spells, ["{@spell plane shift}"]);
 	assert.equal(base.action[1].entries[0], "the devil hits", "baza bez zmian");
-	assert.throws(() => resolveCopy({ name: "x", _copy: { name: "brak", source: "?" } }, () => undefined), /brak wpisu bazowego/);
+	assert.throws(() => resolveCopy({ name: "x", _copy: { name: "brak", source: "?" } }, () => undefined), /base entry .* not found/);
 });
 
 test("replaceTxt nie zmienia wnętrza znaczników", () => {
@@ -198,11 +199,45 @@ test("findDataPrefix: folder data/ w ZIP", () => {
 	assert.equal(findDataPrefix(["a/spells/index.json"]), undefined);
 });
 
+test("resolveImageBase: adres strony → img/, puste pole przy źródle online", () => {
+	assert.equal(resolveImageBase("https://5e.tools/"), "https://5e.tools/img/");
+	assert.equal(resolveImageBase("https://5e.tools"), "https://5e.tools/img/");
+	assert.equal(resolveImageBase("https://5e.tools/img"), "https://5e.tools/img/");
+	assert.equal(resolveImageBase("https://cdn.example/2024/img/"), "https://cdn.example/2024/img/");
+	assert.equal(resolveImageBase("", "https://5e.tools/data/"), "https://5e.tools/img/");
+	assert.equal(resolveImageBase("", "Dane/5etools.zip"), undefined);
+	assert.equal(resolveImageBase("Assets/5etools-img"), "Assets/5etools-img/");
+});
+
 test("hasUserContent: pusta sekcja „Moje notatki” to brak dopisków", () => {
 	const gen = "---\na: 1\n---\n%% kompendium:start %%\nx\n%% kompendium:end %%\n\n## Moje notatki\n\n";
 	assert.equal(hasUserContent(gen), false);
 	assert.equal(hasUserContent(gen + "Mój dopisek"), true);
 	assert.equal(hasUserContent("bez znaczników"), true);
+	// Obecny, angielski format
+	const en = "---\na: 1\n---\n%% compendium:start — this part is replaced on update %%\nx\n%% compendium:end %%\n\n## My notes\n\n";
+	assert.equal(hasUserContent(en), false);
+	assert.equal(hasUserContent(en + "My own note"), true);
+});
+
+test("findGenerated: nowe i dawne (polskie) znaczniki", () => {
+	const old = "%% kompendium:start — ta część zostanie nadpisana przy aktualizacji %%\nbody\n%% kompendium:end %%\nrest";
+	const g = findGenerated(old)!;
+	assert.equal(old.slice(g.bodyStart, g.bodyEnd).trim(), "body");
+	assert.equal(old.slice(g.end), "\nrest");
+	const now = `${GEN_START}\nnew\n${GEN_END}`;
+	assert.equal(now.slice(findGenerated(now)!.bodyStart, findGenerated(now)!.bodyEnd).trim(), "new");
+	assert.equal(findGenerated("no markers"), null);
+});
+
+test("migratePresets: dawne nazwy zestawów → nowe, zmiany użytkownika zostają", () => {
+	const out = migratePresets({ "drużyna": ["header", "hp"], walka: ["hp"], moj: ["skills"] }, { fight: ["combat"], stats: [], magic: [], party: ["ac"] });
+	assert.deepEqual(out.party, ["header", "hp"]);
+	assert.deepEqual(out.fight, ["hp"]);
+	assert.deepEqual(out.moj, ["skills"]);
+	assert.equal("drużyna" in out, false);
+	// stara nazwa w `show` dalej działa
+	assert.deepEqual(resolveView({ show: ["drużyna"] }, [], out).ids, ["header", "hp"]);
 });
 
 /** Mały, sztuczny folder data/ w pamięci. */
@@ -237,7 +272,7 @@ test("katalog: pełne nazwy, grupy, edycje, wersja danych", async () => {
 
 test("plan: przedruki, klasy, kopie z niezaznaczonej książki, obrazy", async () => {
 	const lib = new FiveToolsLibrary(fakeData());
-	const base = { kinds: ["spell", "item", "monster"] as const, images: "tokens" as const, imageBase: "https://img.example/", statblocks: false, onProgress: () => {}, isCancelled: () => false };
+	const base = { kinds: ["spell", "item", "monster"] as const, images: "tokens" as const, imageBase: "https://img.example/5etools/", statblocks: false, onProgress: () => {}, isCancelled: () => false };
 	const newest = await lib.plan({ ...base, kinds: [...base.kinds], books: ["PHB", "XPHB", "LMoP"], reprints: "newest" });
 	const names = newest.entries.map((e) => `${e.name}|${e.source}`).sort();
 	assert.deepEqual(names, ["Fireball|XPHB", "Glasstaff|LMoP", "Old Only|PHB", "Wand|XPHB"]);
@@ -247,7 +282,7 @@ test("plan: przedruki, klasy, kopie z niezaznaczonej książki, obrazy", async (
 	assert.equal(fb.fm.source_name, "Player's Handbook (2024)");
 	const glass = newest.entries.find((e) => e.name === "Glasstaff")!;
 	assert.match(glass.body, /Staff/, "kopia z MM, choć MM nie zaznaczono");
-	assert.deepEqual(glass.images, ["https://img.example/bestiary/tokens/LMoP/Glasstaff.webp"]);
+	assert.deepEqual(glass.images, ["https://img.example/5etools/bestiary/tokens/LMoP/Glasstaff.webp"]);
 	const all = await lib.plan({ ...base, kinds: ["spell"], books: ["PHB", "XPHB"], reprints: "all", images: "none" });
 	assert.equal(all.entries.length, 3);
 	assert.equal(all.entries.every((e) => !e.images.length), true);

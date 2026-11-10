@@ -18,27 +18,27 @@ export class CharacterSheetSettingTab extends PluginSettingTab {
 
 		this.sheetSettings(el);
 
-		new Setting(el).setName("Kompendium: czary, przedmioty, potwory").setHeading();
+		new Setting(el).setName("Compendium: spells, items, monsters").setHeading();
 
 		new Setting(el)
-			.setName("Pobierz materiały")
-			.setDesc("Wybierz źródło, podaj jego adres, zaznacz materiały i książki, a plugin zapisze je jako notatki.")
-			.addButton((b) => b.setButtonText("Pobierz materiały…").setCta().onClick(() => new ImportModal(this.plugin).open()));
+			.setName("Import content")
+			.setDesc("Choose a source, enter its address, pick content and books, and the plugin saves them as notes.")
+			.addButton((b) => b.setButtonText("Import content…").setCta().onClick(() => new ImportModal(this.plugin).open()));
 
 		const lib = c.library;
 		const imported = Object.keys(lib.imported);
 		new Setting(el)
-			.setName("Biblioteka 5etools")
+			.setName("5etools Library")
 			.setDesc(
 				lib.kind
-					? `Połączono: ${lib.location || "plik ZIP z tej sesji"}.${imported.length ? ` Zaimportowane książki: ${imported.join(", ")}.` : ""}`
-					: "Wskaż raz pełne dane 5etools (adres, plik ZIP albo folder), a potem zaznaczaj książki, które masz — z pełnymi nazwami, podglądem i aktualizacją."
+					? `Connected: ${lib.location || "ZIP file from this session"}.${imported.length ? ` Imported books: ${imported.join(", ")}.` : ""}`
+					: "Point to the full 5etools data once (an address, a ZIP file or a folder), then tick the books you own — with full names, a preview and updates."
 			)
-			.addButton((b) => b.setButtonText("Otwórz bibliotekę…").onClick(() => new LibraryModal(this.plugin).open()));
+			.addButton((b) => b.setButtonText("Open library…").onClick(() => new LibraryModal(this.plugin).open()));
 
 		new Setting(el)
-			.setName("Ikona biblioteki na pasku bocznym")
-			.setDesc("Pokazuje ikonę Biblioteki 5etools na lewym pasku. Bez niej bibliotekę otworzysz komendą „Biblioteka 5etools (wybierz książki)” albo przyciskiem wyżej.")
+			.setName("Library icon in the ribbon")
+			.setDesc("Shows the 5etools Library icon in the left ribbon. Without it, open the library with the \"5etools Library (choose books)\" command or the button above.")
 			.addToggle((t) =>
 				t.setValue(lib.ribbon).onChange(async (v) => {
 					lib.ribbon = v;
@@ -48,15 +48,15 @@ export class CharacterSheetSettingTab extends PluginSettingTab {
 			);
 
 		new Setting(el)
-			.setName("Kreator homebrew")
-			.setDesc("Własny czar, przedmiot lub potwór z podpowiedziami w polach — zapisany w tym samym formacie co pobrane materiały.")
-			.addButton((b) => b.setButtonText("Czar").onClick(() => new HomebrewModal(this.plugin, "spell").open()))
-			.addButton((b) => b.setButtonText("Przedmiot").onClick(() => new HomebrewModal(this.plugin, "item").open()))
-			.addButton((b) => b.setButtonText("Potwór").onClick(() => new HomebrewModal(this.plugin, "monster").open()));
+			.setName("Homebrew creator")
+			.setDesc("Your own spell, item or monster, with suggestions in the fields — saved in the same format as imported content.")
+			.addButton((b) => b.setButtonText("Spell").onClick(() => new HomebrewModal(this.plugin, "spell").open()))
+			.addButton((b) => b.setButtonText("Item").onClick(() => new HomebrewModal(this.plugin, "item").open()))
+			.addButton((b) => b.setButtonText("Monster").onClick(() => new HomebrewModal(this.plugin, "monster").open()));
 
 		new Setting(el)
-			.setName("Domyślne źródło homebrew")
-			.setDesc("Np. nazwa kampanii. Kreator wpisze je w nowych wpisach (można zmienić przy każdym).")
+			.setName("Default homebrew source")
+			.setDesc("E.g. your campaign name. The creator fills it in for new entries (you can change it for each).")
 			.addText((t) =>
 				t.setPlaceholder("Homebrew").setValue(c.homebrewSource).onChange(async (v) => {
 					c.homebrewSource = v.trim() || "Homebrew";
@@ -65,8 +65,8 @@ export class CharacterSheetSettingTab extends PluginSettingTab {
 			);
 
 		new Setting(el)
-			.setName("Folder kompendium")
-			.setDesc("Tu trafiają pobrane notatki (podfoldery Spells, Items, Monsters). Karta postaci szuka w nim czarów i przedmiotów.")
+			.setName("Compendium folder")
+			.setDesc("Imported notes go here (subfolders Spells, Items, Monsters). The character sheet looks up spells and items in it.")
 			.addText((t) =>
 				t.setPlaceholder("Assets/5etools").setValue(c.folder).onChange(async (v) => {
 					c.folder = normalizePath(v.trim() || "Assets/5etools");
@@ -76,8 +76,8 @@ export class CharacterSheetSettingTab extends PluginSettingTab {
 			);
 
 		new Setting(el)
-			.setName("Linkuj materiały z karty postaci")
-			.setDesc("Czary i przedmioty wpisane samą nazwą (np. „Fireball”) stają się linkami do notatek kompendium, a brakujące pola (poziom, szkoła, obrażenia…) uzupełniają się z nich. Podczas pisania bloku character pod spells, inventory i attacks pojawiają się podpowiedzi nazw z kompendium.")
+			.setName("Link compendium entries from the character sheet")
+			.setDesc("Spells and items written by name only (e.g. \"Fireball\") become links to compendium notes, and missing fields (level, school, damage…) are filled in from them. While editing a character block, names from the compendium are suggested under spells, inventory and attacks.")
 			.addToggle((t) =>
 				t.setValue(c.autoLink).onChange(async (v) => {
 					c.autoLink = v;
@@ -87,12 +87,12 @@ export class CharacterSheetSettingTab extends PluginSettingTab {
 			);
 
 		new Setting(el)
-			.setName("Istniejące notatki przy ponownym pobraniu")
-			.setDesc("„Zaktualizuj” podmienia tylko część wygenerowaną — Twoje dopiski pod nagłówkiem „Moje notatki” zostają.")
+			.setName("Existing notes when importing again")
+			.setDesc("\"Update\" replaces only the generated part — whatever you wrote under \"My notes\" stays.")
 			.addDropdown((d) =>
 				d
-					.addOption("skip", "Pomiń")
-					.addOption("update", "Zaktualizuj")
+					.addOption("skip", "Skip")
+					.addOption("update", "Update")
 					.setValue(c.overwrite)
 					.onChange(async (v) => {
 						c.overwrite = v as "skip" | "update";
@@ -101,8 +101,8 @@ export class CharacterSheetSettingTab extends PluginSettingTab {
 			);
 
 		new Setting(el)
-			.setName("Pobieraj obrazy")
-			.setDesc("Obrazy czarów, przedmiotów i potworów (jeśli źródło je ma) trafiają do <folder>/Images i są osadzane w notatkach.")
+			.setName("Download images")
+			.setDesc("Spell, item and monster images (when the source has them) are saved to <folder>/Images and embedded in the notes.")
 			.addToggle((t) =>
 				t.setValue(c.images).onChange(async (v) => {
 					c.images = v;
@@ -111,8 +111,8 @@ export class CharacterSheetSettingTab extends PluginSettingTab {
 			);
 
 		new Setting(el)
-			.setName("Blok statblock dla potworów")
-			.setDesc("Dodaje do notatek potworów blok ```statblock dla pluginu Fantasy Statblocks.")
+			.setName("Statblock for monsters")
+			.setDesc("Adds a ```statblock block for the Fantasy Statblocks plugin to monster notes.")
 			.addToggle((t) =>
 				t.setValue(c.statblocks).onChange(async (v) => {
 					c.statblocks = v;
@@ -121,33 +121,33 @@ export class CharacterSheetSettingTab extends PluginSettingTab {
 			);
 
 		new Setting(el)
-			.setName("Stan kompendium")
-			.setDesc(`Czary: ${idx.count("spell")} · Przedmioty: ${idx.count("item")} · Potwory: ${idx.count("monster")}`)
+			.setName("Compendium contents")
+			.setDesc(`Spells: ${idx.count("spell")} · Items: ${idx.count("item")} · Monsters: ${idx.count("monster")}`)
 			.addExtraButton((b) =>
-				b.setIcon("refresh-cw").setTooltip("Przeskanuj folder").onClick(() => {
+				b.setIcon("refresh-cw").setTooltip("Rescan folder").onClick(() => {
 					idx.rebuild();
 					this.display();
 				})
 			);
 
 		const info = el.createDiv({ cls: "cs-settings-info" });
-		info.createEl("p", { text: "Dostępne źródła:" });
+		info.createEl("p", { text: "Available sources:" });
 		const ul = info.createEl("ul");
-		ul.createEl("li", { text: "Open5e — otwarte API z SRD 5.1 i 5.2 oraz materiałami innych wydawców na otwartych licencjach. Działa od razu." });
-		ul.createEl("li", { text: "D&D 5e API (dnd5eapi.co) — SRD 5.1 (zasady 2014). Działa od razu." });
-		ul.createEl("li", { text: "Pliki JSON — Twoje własne pliki lub foldery (adres URL albo ścieżka w vaulcie). Format jest rozpoznawany sam: 5etools (także homebrew i pliki fluff z obrazami), eksporty Open5e i D&D 5e API. Importuj tylko książki, które posiadasz." });
+		ul.createEl("li", { text: "Open5e — an open API with SRD 5.1 and 5.2 plus openly licensed content from other publishers. Works out of the box." });
+		ul.createEl("li", { text: "D&D 5e API (dnd5eapi.co) — SRD 5.1 (2014 rules). Works out of the box." });
+		ul.createEl("li", { text: "JSON files — your own files or folders (a URL or a vault path). The format is detected automatically: 5etools (including homebrew and fluff files with images), Open5e and D&D 5e API exports. Only import books you own." });
 		info.createEl("p", {
-			text: "D&D Beyond nie udostępnia publicznego API, więc nie da się z niego pobierać materiałów. Plugin łączy się z siecią tylko po kliknięciu „Pobierz” i tylko z adresem, który podasz.",
+			text: "D&D Beyond has no public API, so content cannot be imported from it. The plugin only goes online when you click Import/Connect, and only to the address you enter.",
 		});
 
 		if (!this.plugin.settings.sheet.rolls) return;
 		new Setting(el)
-			.setName("Tryb rzutów k20")
+			.setName("d20 roll mode")
 			.addDropdown((d) =>
 				d
-					.addOption("normal", "Zwykły rzut")
-					.addOption("adv", "Ułatwienie")
-					.addOption("dis", "Utrudnienie")
+					.addOption("normal", "Normal roll")
+					.addOption("adv", "Advantage")
+					.addOption("dis", "Disadvantage")
 					.setValue(this.plugin.settings.rollMode)
 					.onChange(async (v) => {
 						this.plugin.settings.rollMode = v as "normal" | "adv" | "dis";
@@ -163,11 +163,11 @@ export class CharacterSheetSettingTab extends PluginSettingTab {
 			await this.plugin.saveSettings();
 			this.plugin.refreshSheets();
 		};
-		new Setting(el).setName("Karta postaci").setHeading();
+		new Setting(el).setName("Character sheet").setHeading();
 
 		const sections = new Setting(el)
-			.setName("Domyślne sekcje")
-			.setDesc(`Kolejność sekcji pełnej karty (blok character bez pola sheet.show i panel boczny). Dostępne: ${SECTION_IDS.join(", ")}, custom.<id> oraz nazwy zestawów.`)
+			.setName("Default sections")
+			.setDesc(`Section order of the full sheet (a character block without sheet.show, and the side panel). Available: ${SECTION_IDS.join(", ")}, custom.<id> and preset names.`)
 			.addTextArea((t) => {
 				t.setValue(sh.defaultSections.join(", ")).onChange(async (v) => {
 					const list = toList(v);
@@ -182,8 +182,8 @@ export class CharacterSheetSettingTab extends PluginSettingTab {
 			});
 
 		const presets = new Setting(el)
-			.setName("Zestawy sekcji")
-			.setDesc("Jeden zestaw w linii: „nazwa: sekcja, sekcja”. Użyjesz ich w show, np. show: walka. Zestaw „drużyna” to domyślne kolumny tabeli drużyny.")
+			.setName("Section presets")
+			.setDesc("One preset per line: \"name: section, section\". Use them in show, e.g. show: fight. The \"party\" preset sets the default columns of the party table.")
 			.addTextArea((t) => {
 				t.setValue(formatPresets(sh.presets)).onChange(async (v) => {
 					const parsed = parsePresets(v);
@@ -198,12 +198,12 @@ export class CharacterSheetSettingTab extends PluginSettingTab {
 			});
 
 		new Setting(el)
-			.setName("Domyślny układ")
-			.setDesc("Kompaktowy: każda sekcja w jednej–dwóch liniach. Blok może to nadpisać polem layout.")
+			.setName("Default layout")
+			.setDesc("Compact: each section in one or two lines. A block can override this with the layout field.")
 			.addDropdown((d) =>
 				d
-					.addOption("full", "Pełny")
-					.addOption("compact", "Kompaktowy")
+					.addOption("full", "Full")
+					.addOption("compact", "Compact")
 					.setValue(sh.layout)
 					.onChange(async (v) => {
 						sh.layout = v as "full" | "compact";
@@ -212,8 +212,19 @@ export class CharacterSheetSettingTab extends PluginSettingTab {
 			);
 
 		new Setting(el)
-			.setName("Rzuty kośćmi po kliknięciu")
-			.setDesc("Wyłączone = karta „papierowa”: same wartości i edycje ołówkiem (PW, sloty, checkboxy). Włączone: kliknięcie cechy, umiejętności lub ataku rzuca k20, przycisk „Rzuć” przy czarach, kości obrażeń.")
+			.setName("Hide sheet state in note properties")
+			.setDesc("HP, spell slots, coins and other changes made on the sheet are stored in the note frontmatter (key cs). This option hides them in the Properties panel — the data stays in the note and is visible in source mode and Dataview.")
+			.addToggle((t) =>
+				t.setValue(sh.hideState).onChange(async (v) => {
+					sh.hideState = v;
+					await this.plugin.saveSettings();
+					this.plugin.updateStateVisibility();
+				})
+			);
+
+		new Setting(el)
+			.setName("Roll dice on click")
+			.setDesc("Off = a \"paper\" sheet: values only, edited like with a pencil (HP, slots, checkboxes). On: clicking an ability, skill or attack rolls a d20, a \"Cast\" button next to spells, damage dice.")
 			.addToggle((t) =>
 				t.setValue(sh.rolls).onChange(async (v) => {
 					sh.rolls = v;

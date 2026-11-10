@@ -21,7 +21,7 @@ export class InitiativeView extends ItemView {
 	}
 
 	getDisplayText() {
-		return "Inicjatywa";
+		return "Initiative";
 	}
 
 	getIcon() {
@@ -65,20 +65,20 @@ export class InitiativeView extends ItemView {
 		// Pasek narzędzi
 		const tools = el.createDiv({ cls: "cs-init-tools" });
 		const add = tools.createDiv({ cls: "cs-init-group" });
-		this.iconButton(add, "user-plus", "Dodaj postać", async () => {
+		this.iconButton(add, "user-plus", "Add character", async () => {
 			const files = await this.plugin.store.findCharacters();
 			if (!files.length) {
-				new Notice("W vaulcie nie ma notatek z blokiem ```character.");
+				new Notice("There are no notes with a ```character block in the vault.");
 				return;
 			}
 			new CharacterSuggestModal(this.app, files, (f) => this.enc.addCharacter(f)).open();
 		});
-		this.iconButton(add, "users", "Dodaj drużynę (postacie z party: true)", () => this.enc.addParty());
-		this.iconButton(add, "skull", "Dodaj potwory", () => new MonsterModal(this.app, (m) => this.enc.addMonsters(m)).open());
-		this.iconButton(add, "book-open", "Dodaj potwora z kompendium", () => {
+		this.iconButton(add, "users", "Add party (characters with party: true)", () => this.enc.addParty());
+		this.iconButton(add, "skull", "Add monsters", () => new MonsterModal(this.app, (m) => this.enc.addMonsters(m)).open());
+		this.iconButton(add, "book-open", "Add monster from compendium", () => {
 			const hits = this.plugin.compendium.list("monster");
 			if (!hits.length) {
-				new Notice("Kompendium nie ma jeszcze potworów — pobierz je w ustawieniach pluginu.");
+				new Notice("The compendium has no monsters yet — import them in the plugin settings.");
 				return;
 			}
 			new MonsterSuggestModal(this.app, hits, (hit) => {
@@ -95,22 +95,22 @@ export class InitiativeView extends ItemView {
 		});
 
 		const flow = tools.createDiv({ cls: "cs-init-group" });
-		this.iconButton(flow, "dice", "Rzuć inicjatywę wszystkim (nowa walka)", () => this.enc.rollInitiative(false));
-		this.iconButton(flow, "dice-1", "Rzuć inicjatywę tylko brakującym", () => this.enc.rollInitiative(true));
-		this.iconButton(flow, "chevron-left", "Poprzednia tura", () => this.enc.previousTurn());
-		this.iconButton(flow, "chevron-right", "Następna tura", () => this.enc.nextTurn());
-		this.iconButton(flow, "trash-2", "Wyczyść walkę", () => {
+		this.iconButton(flow, "dice", "Roll initiative for everyone (new encounter)", () => this.enc.rollInitiative(false));
+		this.iconButton(flow, "dice-1", "Roll initiative only for those missing it", () => this.enc.rollInitiative(true));
+		this.iconButton(flow, "chevron-left", "Previous turn", () => this.enc.previousTurn());
+		this.iconButton(flow, "chevron-right", "Next turn", () => this.enc.nextTurn());
+		this.iconButton(flow, "trash-2", "Clear encounter", () => {
 			if (!state.combatants.length) return;
-			if (confirm("Usunąć wszystkich uczestników walki?")) this.enc.clear();
+			if (confirm("Remove everyone from the encounter?")) this.enc.clear();
 		});
 
-		el.createDiv({ cls: "cs-init-round", text: `Runda ${state.round}` });
+		el.createDiv({ cls: "cs-init-round", text: `Round ${state.round}` });
 
 		const list = this.enc.sorted();
 		if (!list.length) {
 			el.createDiv({
 				cls: "cs-empty",
-				text: "Dodaj postacie i potwory, potem rzuć inicjatywę. Przycisk „Do walki” na karcie postaci też dodaje ją tutaj.",
+				text: "Add characters and monsters, then roll initiative. The \"To combat\" button on a character sheet adds it here too.",
 			});
 			return;
 		}
@@ -131,7 +131,7 @@ export class InitiativeView extends ItemView {
 		init.type = "number";
 		init.value = c.initiative === null ? "" : String(c.initiative);
 		init.placeholder = fmt(c.initBonus);
-		init.setAttr("aria-label", "Inicjatywa");
+		init.setAttr("aria-label", "Initiative");
 		this.ui.registerDomEvent(init, "change", () => {
 			const v = parseInt(init.value, 10);
 			this.enc.setInitiative(c.id, Number.isNaN(v) ? null : v);
@@ -149,23 +149,23 @@ export class InitiativeView extends ItemView {
 				if (f instanceof TFile) this.app.workspace.getLeaf(false).openFile(f);
 			});
 		}
-		info.createDiv({ cls: "cs-label", text: [c.ac !== undefined ? `KP ${c.ac}` : null, c.file ? "postać" : null].filter(Boolean).join(" · ") });
+		info.createDiv({ cls: "cs-label", text: [c.ac !== undefined ? `AC ${c.ac}` : null, c.file ? "character" : null].filter(Boolean).join(" · ") });
 
 		// HP: wpisz wartość i kliknij − (obrażenia; najpierw schodzą PW tymczasowe) albo + (leczenie)
 		const hpEl = row.createDiv({ cls: "cs-init-hp" });
 		const hpLine = hpEl.createDiv({ cls: "cs-strong", text: `${hp}/${c.hpMax ?? "?"}` });
 		if (temp) hpLine.createSpan({ text: ` +${temp}`, cls: "cs-init-temp", attr: { title: "PW tymczasowe" } });
 		const ctrl = hpEl.createDiv({ cls: "cs-init-hp-ctrl" });
-		const minus = ctrl.createEl("button", { text: "−", attr: { "aria-label": "Obrażenia" } });
+		const minus = ctrl.createEl("button", { text: "−", attr: { "aria-label": "Damage" } });
 		const amount = ctrl.createEl("input", { cls: "cs-init-amount" });
 		amount.type = "number";
 		amount.min = "1";
 		amount.placeholder = "1";
-		const plus = ctrl.createEl("button", { text: "+", attr: { "aria-label": "Leczenie" } });
+		const plus = ctrl.createEl("button", { text: "+", attr: { "aria-label": "Healing" } });
 		const value = () => Math.max(1, parseInt(amount.value, 10) || 1);
 		this.ui.registerDomEvent(minus, "click", () => this.enc.changeHp(c.id, -value()));
 		this.ui.registerDomEvent(plus, "click", () => this.enc.changeHp(c.id, value()));
 
-		this.iconButton(row, "x", "Usuń z walki", () => this.enc.remove(c.id));
+		this.iconButton(row, "x", "Remove from encounter", () => this.enc.remove(c.id));
 	}
 }

@@ -22,18 +22,18 @@ export type ReprintMode = "newest" | "all";
 export type ImageMode = "none" | "links" | "tokens" | "all";
 
 export const GROUP_LABELS: Record<BookGroup, string> = {
-	core: "Podręczniki podstawowe",
-	supplement: "Dodatki",
-	setting: "Settingi kampanii",
-	adventure: "Przygody",
-	other: "Inne",
+	core: "Core rulebooks",
+	supplement: "Supplements",
+	setting: "Campaign settings",
+	adventure: "Adventures",
+	other: "Other",
 };
 export const GROUP_ORDER: BookGroup[] = ["core", "supplement", "setting", "adventure", "other"];
 
 /** Gotowe zestawy do szybkiego zaznaczenia. */
 export const QUICK_PICKS: { label: string; books: string[] }[] = [
-	{ label: "Podstawowe 2024", books: ["XPHB", "XDMG", "XMM"] },
-	{ label: "Podstawowe 2014", books: ["PHB", "DMG", "MM"] },
+	{ label: "Core 2024", books: ["XPHB", "XDMG", "XMM"] },
+	{ label: "Core 2014", books: ["PHB", "DMG", "MM"] },
 ];
 
 export interface BookInfo {
@@ -132,7 +132,7 @@ export class FiveToolsLibrary {
 			this.index("bestiary/index.json"),
 			this.optional("changelog.json"),
 		]);
-		if (!Object.keys(spellIdx).length && !Object.keys(monsterIdx).length) throw new Error("to nie wygląda na folder data/ z 5etools (brak spells/index.json i bestiary/index.json)");
+		if (!Object.keys(spellIdx).length && !Object.keys(monsterIdx).length) throw new Error("this does not look like a 5etools data/ folder (no spells/index.json or bestiary/index.json)");
 
 		const itemCounts = new Map<string, number>();
 		for (const [file, key] of [["items.json", "item"], ["items-base.json", "baseitem"], ["magicvariants.json", "magicvariant"]] as const) {
@@ -198,7 +198,7 @@ export class FiveToolsLibrary {
 			const id = `${dir}/${fluff}/${src}`;
 			if (!file || loaded.has(id)) return;
 			loaded.add(id);
-			progress(`Wczytuję ${file}…`);
+			progress(`Reading ${file}…`);
 			try {
 				const j = await this.json(`${dir}/${file}`);
 				const arrKey = fluff ? `${kind}Fluff` : kind;
@@ -239,7 +239,7 @@ export class FiveToolsLibrary {
 		if (wantMonsters) await loadCopyBases("monster", fluffPools.monster, true);
 
 		if (wantItems) {
-			progress("Wczytuję przedmioty…");
+			progress("Reading items…");
 			const get = async (f: string, k: string) => {
 				const j = await this.optional(f);
 				return isObj(j) ? j[k] : undefined;
@@ -279,7 +279,7 @@ export class FiveToolsLibrary {
 
 		const fluffCache = new Map<string, Fluff>();
 		const fluff = new Map<string, Fluff>();
-		const base = opts.images === "none" ? undefined : opts.imageBase?.trim() || undefined;
+		const base = opts.images === "none" ? undefined : resolveImageBase(opts.imageBase, this.source.label);
 		const ctx: ConvertContext = {
 			statblocks: opts.statblocks,
 			fluffImages: opts.images === "all" || opts.images === "links",
@@ -311,7 +311,7 @@ export class FiveToolsLibrary {
 				if (opts.isCancelled()) break;
 				const src = str(raw.source);
 				if (!src || !books.has(src)) continue;
-				if (++done % 200 === 0) progress(`Przygotowuję notatki… ${entries.length}`);
+				if (++done % 200 === 0) progress(`Preparing notes… ${entries.length}`);
 				try {
 					const o = resolveCopy(raw, (n, s) => pool.get(key(n, s)), warn);
 					if (opts.reprints === "newest" && reprintedInSelection(raw)) {
@@ -340,9 +340,24 @@ export class FiveToolsLibrary {
 				}
 			}
 		}
-		progress(`Przygotowano ${entries.length} notatek`);
+		progress(`Prepared ${entries.length} notes`);
 		return { entries, warnings: [...new Set(warnings)], perBook, reprintsSkipped };
 	}
+}
+
+/**
+ * Adres obrazów 5etools. Ścieżki w danych (np. "spells/XPHB/Fireball.webp") są liczone od folderu `img/`, więc:
+ *  - główny adres strony ("https://5e.tools/") → dopisujemy "img/",
+ *  - puste pole przy źródle online → `<strona>/img/` (dane leżą w `<strona>/data/`),
+ *  - adres lub folder wskazujący już na img/ (albo jego kopię) zostaje bez zmian.
+ */
+export function resolveImageBase(imageBase: string | undefined, dataLabel?: string): string | undefined {
+	let b = imageBase?.trim();
+	if (!b && dataLabel && /^https?:\/\//i.test(dataLabel)) b = dataLabel.replace(/\/+$/, "").replace(/\/data$/, "") + "/img/";
+	if (!b) return undefined;
+	const site = b.match(/^(https?:\/\/[^/]+)\/?$/i);
+	if (site) b = `${site[1]}/img/`;
+	return b.replace(/\/*$/, "/");
 }
 
 /** Szacowany rozmiar obrazów do pobrania — tokeny ok. 40 KB, ilustracje ok. 250 KB. */

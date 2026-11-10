@@ -294,3 +294,52 @@
 .cs-library-summary { margin: 4px 0 8px; }
 .cs-library-help { margin: 8px 0; font-size: var(--font-ui-small); color: var(--text-muted); }
 .cs-library-help > summary { cursor: pointer; }
+
+/* ---------- Stan karty (frontmatter `cs`) ukryty w panelu Właściwości ---------- */
+/* Sama właściwość cs… */
+body.cs-hide-state .metadata-property[data-property-key="cs"] { display: none; }
+/* …a gdy notatka nie ma innych właściwości — cały panel Właściwości */
+body.cs-hide-state .metadata-container:has(.metadata-property[data-property-key="cs"]):not(:has(.metadata-property:not([data-property-key="cs"]))) { display: none; }
+
+/* ---------- Przycisk „+ Dodaj czar / przedmiot” ---------- */
+.cs-add { font-size: var(--font-ui-smaller); }
+.cs-inv-foot .cs-add { margin-left: auto; }
+.cs-add-row { margin-top: 6px; }
+.cs-empty + .cs-add { margin-top: 4px; }
+
+/* ---------- Tryb edycji karty ---------- */
+.cs-sheet.is-editing { outline: 1px dashed var(--interactive-accent); outline-offset: 4px; border-radius: var(--radius-s, 4px); }
+.cs-edit-bar {
+	position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+	padding: 6px 8px; margin-bottom: 8px; border-radius: var(--radius-m, 8px);
+	background: var(--background-secondary); border: 1px solid var(--interactive-accent);
+}
+.cs-edit-bar-text { flex: 1 1 200px; font-size: var(--font-ui-small); color: var(--text-muted); }
+.cs-blank-hint {
+	display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; padding: 6px 8px;
+	border-radius: var(--radius-m, 8px); background: var(--background-secondary); font-size: var(--font-ui-small);
+}
+.cs-blank-hint > span { flex: 1 1 220px; color: var(--text-muted); }
+.cs-edit-grid { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; }
+.cs-edit-field { display: flex; flex-direction: column; gap: 2px; min-width: 8em; flex: 1 1 10em; }
+.cs-edit-field.is-number { flex: 0 0 auto; min-width: 0; }
+.cs-edit-field.is-wide { flex: 2 1 16em; }
+.cs-edit-field input.cs-text, .cs-edit-field select { width: 100%; }
+.cs-edit-area { width: 100%; font-size: var(--font-ui-small); resize: vertical; }
+.cs-edit-check { display: inline-flex; align-items: center; gap: 6px; font-size: var(--font-ui-small); }
+.cs-edit-row {
+	display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: flex-end; padding: 6px 0;
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+.cs-edit-row:last-of-type { border-bottom: none; }
+.cs-edit-remove { margin-left: auto; }
+.cs-edit-row-end { display: flex; justify-content: flex-end; margin-top: 4px; }
+.cs-stepper { display: inline-flex; align-items: center; gap: 2px; }
+.cs-step { padding: 0 6px; min-width: 1.8em; }
+.cs-edit-abilities .cs-ability { gap: 4px; }
+.cs-edit-abilities .cs-edit-field { align-items: center; }
+.cs-edit-slots .cs-edit-field { min-width: 0; }
+.cs-row-menu { padding: 2px 4px; opacity: 0.55; }
+.cs-row-menu:hover, tr:hover .cs-row-menu, li:hover > .cs-row-menu, .cs-spell:hover .cs-row-menu { opacity: 1; }
+.cs-row-menu-cell { width: 1%; white-space: nowrap; }
+.cs-features li > .cs-row-menu { margin-left: 4px; vertical-align: middle; }

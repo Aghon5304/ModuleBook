@@ -6,14 +6,34 @@
 export type MaterialType = "spell" | "item" | "monster";
 
 /** Znaczniki części generowanej w notatce kompendium (reszta należy do użytkownika). */
-export const GEN_START = "%% kompendium:start — ta część zostanie nadpisana przy aktualizacji %%";
-export const GEN_END = "%% kompendium:end %%";
+export const GEN_START = "%% compendium:start — this part is replaced on update %%";
+export const GEN_END = "%% compendium:end %%";
+/** Nagłówek części użytkownika pod częścią generowaną. */
+export const MY_NOTES = "## My notes";
+
+// Znaczniki rozpoznajemy także w dawnej, polskiej wersji (notatki sprzed tłumaczenia na angielski)
+const GEN_START_RE = /%% (?:compendium|kompendium):start[^\n]*?%%/;
+const GEN_END_RE = /%% (?:compendium|kompendium):end %%/;
+const MY_NOTES_RE = /^\s*## (?:My notes|Moje notatki)\s*/;
+/** Dawne tagi kompendium — przy aktualizacji zastępujemy je nowymi. */
+export const isLegacyTag = (t: unknown) => typeof t === "string" && t.startsWith("kompendium/");
+
+/** Położenie części generowanej: od znacznika początku do końca znacznika końca. */
+export function findGenerated(text: string): { start: number; bodyStart: number; bodyEnd: number; end: number } | null {
+	const s = GEN_START_RE.exec(text);
+	if (!s) return null;
+	const bodyStart = s.index + s[0].length;
+	const e = GEN_END_RE.exec(text.slice(bodyStart));
+	if (!e) return null;
+	const bodyEnd = bodyStart + e.index;
+	return { start: s.index, bodyStart, bodyEnd, end: bodyEnd + e[0].length };
+}
 export type ProviderId = "open5e" | "dnd5eapi" | "5etools";
 
 export const MATERIALS: MaterialType[] = ["spell", "item", "monster"];
-export const MATERIAL_LABELS: Record<MaterialType, string> = { spell: "Czary", item: "Przedmioty", monster: "Potwory" };
+export const MATERIAL_LABELS: Record<MaterialType, string> = { spell: "Spells", item: "Items", monster: "Monsters" };
 export const MATERIAL_FOLDERS: Record<MaterialType, string> = { spell: "Spells", item: "Items", monster: "Monsters" };
-const MATERIAL_TAGS: Record<MaterialType, string> = { spell: "kompendium/czar", item: "kompendium/przedmiot", monster: "kompendium/potwor" };
+const MATERIAL_TAGS: Record<MaterialType, string> = { spell: "compendium/spell", item: "compendium/item", monster: "compendium/monster" };
 
 /** Gotowy wpis do zapisania jako notatka. */
 export interface CompendiumEntry {
@@ -231,17 +251,17 @@ export function spellEntry(s: SpellInfo, source: string, sourceName: string): Co
 		classes: s.classes,
 		damage: s.damage,
 	});
-	const head = `*${s.level === 0 ? "Sztuczka" : `Poziom ${s.level}`}${s.school ? ` · ${s.school}` : ""}${s.ritual ? " · rytuał" : ""}*`;
+	const head = `*${s.level === 0 ? "Cantrip" : `Level ${s.level}`}${s.school ? ` · ${s.school}` : ""}${s.ritual ? " · ritual" : ""}*`;
 	const table = [
-		"| Czas rzucania | Zasięg | Komponenty | Czas trwania |",
+		"| Casting Time | Range | Components | Duration |",
 		"|---|---|---|---|",
-		`| ${cell(s.castingTime)} | ${cell(s.range)} | ${cell(s.components)} | ${cell(s.duration)}${s.concentration && !/concentration/i.test(s.duration ?? "") ? " (koncentracja)" : ""} |`,
+		`| ${cell(s.castingTime)} | ${cell(s.range)} | ${cell(s.components)} | ${cell(s.duration)}${s.concentration && !/concentration/i.test(s.duration ?? "") ? " (concentration)" : ""} |`,
 	].join("\n");
 	const parts = [`# ${s.name}`, head, table, s.desc];
-	if (s.higherLevel) parts.push(`**Na wyższych poziomach.** ${s.higherLevel}`);
-	if (s.classes?.length) parts.push(`*Klasy: ${s.classes.join(", ")}*`);
-	if (s.lore) parts.push(`## Opis\n\n${s.lore}`);
-	parts.push(`*Źródło: ${sourceName}*`);
+	if (s.higherLevel) parts.push(`**At Higher Levels.** ${s.higherLevel}`);
+	if (s.classes?.length) parts.push(`*Classes: ${s.classes.join(", ")}*`);
+	if (s.lore) parts.push(`## Description\n\n${s.lore}`);
+	parts.push(`*Source: ${sourceName}*`);
 	return { kind: "spell", name: s.name, source, sourceName, fm, body: parts.filter(Boolean).join("\n\n"), images: uniq(s.images) };
 }
 
@@ -258,27 +278,27 @@ export function itemEntry(it: ItemInfo, source: string, sourceName: string): Com
 		properties: it.properties,
 		magic: it.magic || undefined,
 	});
-	const sub = [it.category, it.rarity, it.attunement ? `wymaga dostrojenia${it.attunementNote ? ` (${it.attunementNote})` : ""}` : undefined]
+	const sub = [it.category, it.rarity, it.attunement ? `requires attunement${it.attunementNote ? ` (${it.attunementNote})` : ""}` : undefined]
 		.filter(Boolean)
 		.join(", ");
 	const facts = [
-		it.ac ? `**KP:** ${it.ac}` : undefined,
-		it.damage ? `**Obrażenia:** ${it.damage}` : undefined,
-		it.range ? `**Zasięg:** ${it.range}` : undefined,
-		it.properties ? `**Właściwości:** ${it.properties}` : undefined,
-		it.mastery ? `**Mistrzostwo:** ${it.mastery}` : undefined,
-		it.requirements ? `**Wymagania:** ${it.requirements}` : undefined,
-		it.weight ? `**Waga:** ${it.weight} lb` : undefined,
-		it.cost ? `**Cena:** ${it.cost}` : undefined,
+		it.ac ? `**AC:** ${it.ac}` : undefined,
+		it.damage ? `**Damage:** ${it.damage}` : undefined,
+		it.range ? `**Range:** ${it.range}` : undefined,
+		it.properties ? `**Properties:** ${it.properties}` : undefined,
+		it.mastery ? `**Mastery:** ${it.mastery}` : undefined,
+		it.requirements ? `**Requirements:** ${it.requirements}` : undefined,
+		it.weight ? `**Weight:** ${it.weight} lb` : undefined,
+		it.cost ? `**Cost:** ${it.cost}` : undefined,
 	]
 		.filter(Boolean)
 		.join(" · ");
-	const parts = [`# ${it.name}`, sub ? `*${cap(sub)}*` : "", facts, it.desc, it.lore ? `## Opis\n\n${it.lore}` : "", `*Źródło: ${sourceName}*`];
+	const parts = [`# ${it.name}`, sub ? `*${cap(sub)}*` : "", facts, it.desc, it.lore ? `## Description\n\n${it.lore}` : "", `*Source: ${sourceName}*`];
 	return { kind: "item", name: it.name, source, sourceName, fm, body: parts.filter(Boolean).join("\n\n"), images: uniq(it.images) };
 }
 
 const ABIL = ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"];
-const ABIL_SHORT = ["SIŁ", "ZRC", "KON", "INT", "MDR", "CHA"];
+const ABIL_SHORT = ["STR", "DEX", "CON", "INT", "WIS", "CHA"];
 
 export function monsterEntry(m: MonsterInfo, source: string, sourceName: string, statblocks: boolean): CompendiumEntry {
 	const xp = m.xp ?? xpForCr(m.cr);
@@ -310,32 +330,32 @@ export function monsterEntry(m: MonsterInfo, source: string, sourceName: string,
 	const lines = [
 		`*${[m.size, m.type].filter(Boolean).join(" ")}${m.alignment ? `, ${m.alignment}` : ""}*`,
 		[
-			m.ac !== undefined ? `**KP** ${m.ac}${m.acNote ? ` (${m.acNote})` : ""}` : "",
+			m.ac !== undefined ? `**AC** ${m.ac}${m.acNote ? ` (${m.acNote})` : ""}` : "",
 			m.hp !== undefined ? `**HP** ${m.hp}${m.hitDice ? ` (${m.hitDice})` : ""}` : "",
-			m.speed ? `**Szybkość** ${m.speed}` : "",
-			`**Inicjatywa** ${signed(initBonus)}`,
+			m.speed ? `**Speed** ${m.speed}` : "",
+			`**Initiative** ${signed(initBonus)}`,
 		].filter(Boolean).join(" · "),
 		`| ${ABIL_SHORT.join(" | ")} |\n|${" :-: |".repeat(6)}\n| ${m.stats.map((s) => `${s} (${signed(mod(s))})`).join(" | ")} |`,
 		[
-			fmtMap(m.saves) && `**Rzuty obronne** ${fmtMap(m.saves)}`,
-			fmtMap(m.skills) && `**Umiejętności** ${fmtMap(m.skills)}`,
-			m.vulnerabilities && `**Podatności** ${m.vulnerabilities}`,
-			m.resistances && `**Odporności** ${m.resistances}`,
-			m.immunities && `**Niewrażliwość** ${m.immunities}`,
-			m.conditionImmunities && `**Niewrażliwość na stany** ${m.conditionImmunities}`,
-			m.senses && `**Zmysły** ${m.senses}`,
-			m.languages && `**Języki** ${m.languages}`,
-			m.cr && `**Wyzwanie** ${m.cr}${xp ? ` (${xp} PD)` : ""}`,
+			fmtMap(m.saves) && `**Saving Throws** ${fmtMap(m.saves)}`,
+			fmtMap(m.skills) && `**Skills** ${fmtMap(m.skills)}`,
+			m.vulnerabilities && `**Vulnerabilities** ${m.vulnerabilities}`,
+			m.resistances && `**Resistances** ${m.resistances}`,
+			m.immunities && `**Immunities** ${m.immunities}`,
+			m.conditionImmunities && `**Condition Immunities** ${m.conditionImmunities}`,
+			m.senses && `**Senses** ${m.senses}`,
+			m.languages && `**Languages** ${m.languages}`,
+			m.cr && `**Challenge** ${m.cr}${xp ? ` (${xp} XP)` : ""}`,
 		].filter(Boolean).join("  \n"),
-		section("Cechy", m.traits),
-		section("Akcje", m.actions),
-		section("Akcje dodatkowe", m.bonusActions),
-		section("Reakcje", m.reactions),
-		section("Akcje legendarne", m.legendary, m.legendaryIntro),
-		m.lairActions ? `### Akcje legowiska\n\n${m.lairActions}` : "",
-		m.regionalEffects ? `### Efekty regionalne\n\n${m.regionalEffects}` : "",
-		m.lore ? `## Opis\n\n${m.lore}` : "",
-		`*Źródło: ${sourceName}*`,
+		section("Traits", m.traits),
+		section("Actions", m.actions),
+		section("Bonus Actions", m.bonusActions),
+		section("Reactions", m.reactions),
+		section("Legendary Actions", m.legendary, m.legendaryIntro),
+		m.lairActions ? `### Lair Actions\n\n${m.lairActions}` : "",
+		m.regionalEffects ? `### Regional Effects\n\n${m.regionalEffects}` : "",
+		m.lore ? `## Description\n\n${m.lore}` : "",
+		`*Source: ${sourceName}*`,
 	];
 
 	let body = [`# ${m.name}`, ...lines].filter(Boolean).join("\n\n");
@@ -438,10 +458,9 @@ export function attachImages(e: CompendiumEntry, vaultPaths: string[], width = 3
 	return { ...e, body, fm: { ...e.fm, image: ref(vaultPaths[0]) } };
 }
 
-/** Czy użytkownik dopisał coś pod „Moje notatki” (albo poza częścią generowaną)? */
+/** Czy użytkownik dopisał coś pod „My notes” (albo poza częścią generowaną)? */
 export function hasUserContent(text: string): boolean {
-	const end = text.indexOf(GEN_END);
-	if (end === -1) return true; // brak znaczników — to nie nasz format, nie ruszamy
-	const rest = text.slice(end + GEN_END.length).replace(/^\s*## Moje notatki\s*/, "");
-	return rest.trim().length > 0;
+	const g = findGenerated(text);
+	if (!g) return true; // brak znaczników — to nie nasz format, nie ruszamy
+	return text.slice(g.end).replace(MY_NOTES_RE, "").trim().length > 0;
 }

@@ -1,6 +1,6 @@
 # D&D Character Sheet — plugin do Obsidiana
 
-Własny plugin: modułowa karta postaci D&D 5e w notatkach Obsidiana + kompendium czarów, przedmiotów i potworów. Interfejs po polsku, dane z kompendium w języku źródła (zwykle angielskim). Wersja: patrz `manifest.json`.
+Własny plugin: modułowa karta postaci D&D 5e w notatkach Obsidiana + kompendium czarów, przedmiotów i potworów. Interfejs, README i treść notatek kompendium po angielsku (jak dane źródłowe). Wersja: patrz `manifest.json`.
 
 ## Założenia (od autora — trzymaj się ich)
 
@@ -13,9 +13,10 @@ Własny plugin: modułowa karta postaci D&D 5e w notatkach Obsidiana + kompendiu
 ## Dane
 
 - **Jedna postać = jedna notatka.** Stałe dane w bloku ` ```character ` (YAML, pierwszy blok w pliku). Zmienny stan we frontmatterze pod kluczem `cs` (`hp`, `temp_hp`, `slots_used`, `prepared`, `hit_dice_used`, `death`, `inspiration`, `conditions`, `coins`, `uses`, `custom`), zapis tylko przez `store.updateState()` (`processFrontMatter`).
-- Zmiana danych z karty (biegłości, flagi ekwipunku) idzie przez `store.updateData()` — przepisuje blok przez `stringifyYaml`.
+- Zmiana danych z karty (biegłości, ekwipunek, tryb edycji) idzie przez `store.updateData()` → `patchYaml` (`src/yaml-patch.ts`, czysty TS): zmienia tylko różniące się wartości, komentarze i formatowanie bloku zostają; przy błędzie YAML — `stringifyYaml`.
+- **Tryb edycji karty:** szkic w `plugin.drafts` (ścieżka → dane), edytory sekcji w `src/sections/edit.ts` (`EDITORS`), zapis po „Save” (`saveEdit` + `cleanCharacter`). W trybie edycji `SheetCtx.updateData` zmienia szkic zamiast pliku.
 - **Widok oddzielony od danych:** `sheet: { show, hide, layout }` w bloku `character` albo osobny blok ` ```cs ` (bieżąca postać, `character: "[[…]]"`, `characters: [...]`, `party: true`).
-- **Kontrakt kompendium** (karta, tracker i podpowiedzi na nim polegają): notatka z frontmatterem `compendium: spell|item|monster`, `name`, `aliases`, `source`, `source_name` + pola typu; część generowana między `%% kompendium:start … %%` i `%% kompendium:end %%`, pod nią „Moje notatki” użytkownika. Import i kreator homebrew muszą pisać **ten sam format** (`spellEntry` / `itemEntry` / `monsterEntry` + `CompendiumWriter`).
+- **Kontrakt kompendium** (karta, tracker i podpowiedzi na nim polegają): notatka z frontmatterem `compendium: spell|item|monster`, `name`, `aliases`, `source`, `source_name` + pola typu; część generowana między `%% compendium:start … %%` i `%% compendium:end %%`, pod nią `## My notes` użytkownika (`GEN_START`/`GEN_END`/`MY_NOTES` w `common.ts`). Dawne polskie znaczniki, nagłówki i tagi (`kompendium/…`) muszą być dalej rozpoznawane (`findGenerated`, parser w `homebrew.ts`) — aktualizacja zamienia je na obecne. Dawne nazwy zestawów sekcji (`walka`, `drużyna`…) działają jako aliasy (`LEGACY_PRESETS`). Import i kreator homebrew muszą pisać **ten sam format** (`spellEntry` / `itemEntry` / `monsterEntry` + `CompendiumWriter`).
 
 ## Struktura
 
@@ -39,7 +40,7 @@ Nowa sekcja karty: dodaj `SectionDef` (`render`, opcjonalnie `compact`, `cell`, 
 - Zdarzenia DOM rejestruj przez `component.registerDomEvent` (każde przerysowanie ma własny `Component`), zdarzenia Obsidiana przez `registerEvent`.
 - Sieć tylko przez `requestUrl` (działa na telefonie). Plugin łączy się z siecią wyłącznie po akcji użytkownika.
 - Treści 5etools tylko z plików wskazanych przez użytkownika; D&D Beyond nieobsługiwany (brak publicznego API).
-- Teksty interfejsu po polsku; komentarze w kodzie po polsku.
+- Teksty interfejsu (komendy, ustawienia, okna, karta, komunikaty) po angielsku. Komentarze w kodzie po polsku.
 
 ## Komendy
 

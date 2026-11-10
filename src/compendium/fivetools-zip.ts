@@ -16,13 +16,13 @@ export function zipSource(data: ArrayBuffer | Uint8Array, label: string): DataSo
 		},
 	});
 	const prefix = findDataPrefix(names);
-	if (prefix === undefined) throw new Error("w tym pliku ZIP nie ma folderu data/ z 5etools");
+	if (prefix === undefined) throw new Error("this ZIP file has no 5etools data/ folder");
 	return {
 		label,
 		async read(rel) {
 			const name = prefix + rel;
 			const out = unzipSync(buf, { filter: (f) => f.name === name });
-			if (!out[name]) throw new Error(`brak pliku ${rel} w ZIP`);
+			if (!out[name]) throw new Error(`file ${rel} is not in the ZIP`);
 			return strFromU8(out[name]);
 		},
 	};

@@ -16,11 +16,11 @@ const line = (el: HTMLElement, parts: (string | undefined | false)[]) => el.crea
 /* ---------------- nagłówek ---------------- */
 
 const subtitle = (c: SheetCtx) =>
-	[c.data.race, c.data.class && `${c.data.class} ${c.data.level ?? 1}`, c.data.background, c.data.alignment, c.data.xp !== undefined ? `${c.data.xp} PD` : undefined].filter(Boolean).join(" · ");
+	[c.data.race, c.data.class && `${c.data.class} ${c.data.level ?? 1}`, c.data.background, c.data.alignment, c.data.xp !== undefined ? `${c.data.xp} XP` : undefined].filter(Boolean).join(" · ");
 
 export const header: SectionDef = {
 	id: "header",
-	label: "Nagłówek",
+	label: "Header",
 	bare: true,
 	render(el, c) {
 		const head = el.createDiv({ cls: "cs-header" });
@@ -40,14 +40,17 @@ export const header: SectionDef = {
 			c.on(modeBtn, "click", () => c.plugin.cycleRollMode());
 			c.o.component.registerEvent(c.app.workspace.on(EVENT_ROLL_MODE as "quit", update));
 		}
-		const short = actions.createEl("button", { text: "Krótki odpoczynek", cls: "cs-btn" });
-		short.setAttr("title", "Wydaj kości wytrzymałości, odnów zdolności z recharge: short");
+		const short = actions.createEl("button", { text: "Short rest", cls: "cs-btn" });
+		short.setAttr("title", "Spend Hit Dice, recharge features with recharge: short");
 		c.on(short, "click", () => c.plugin.shortRest(c.file));
-		const long = actions.createEl("button", { text: "Długi odpoczynek", cls: "cs-btn" });
-		long.setAttr("title", "Pełne PW, sloty, użycia zdolności, połowa kości wytrzymałości");
+		const long = actions.createEl("button", { text: "Long rest", cls: "cs-btn" });
+		long.setAttr("title", "Full HP, spell slots, feature uses, half of your Hit Dice");
 		c.on(long, "click", () => c.plugin.longRest(c.file));
-		const fight = actions.createEl("button", { text: "Do walki", cls: "cs-btn" });
-		fight.setAttr("title", "Dodaj postać do trackera inicjatywy");
+		const editBtn = actions.createEl("button", { text: "Edit", cls: "cs-btn" });
+		editBtn.setAttr("title", "Edit the character without touching YAML");
+		c.on(editBtn, "click", () => c.edit());
+		const fight = actions.createEl("button", { text: "To combat", cls: "cs-btn" });
+		fight.setAttr("title", "Add this character to the initiative tracker");
 		c.on(fight, "click", () => c.plugin.encounter.addCharacter(c.file));
 	},
 	compact(el, c) {
@@ -69,7 +72,7 @@ function maxLabel(parent: HTMLElement, c: SheetCtx) {
 	const el = parent.createSpan({ text: `/ ${max}`, cls: "cs-label" });
 	if (max !== base) {
 		el.addClass("cs-hp-mod");
-		el.setAttr("title", `Maksimum ${base} ${fmt(max - base)} tymczasowo — wraca po długim odpoczynku`);
+		el.setAttr("title", `Maximum ${base} ${fmt(max - base)} temporarily — resets on a long rest`);
 	}
 	return el;
 }
@@ -80,7 +83,7 @@ function hpEditor(el: HTMLElement, c: SheetCtx, withBar: boolean) {
 	const wrap = el.createDiv({ cls: "cs-hp-edit" });
 	c.numberInput(wrap, cur, (n) => c.updateState((s) => void (s.hp = n === undefined ? undefined : Math.max(0, Math.min(maxHp(c.data, s), n)))), { min: 0, max, width: "4em" });
 	maxLabel(wrap, c);
-	wrap.createSpan({ text: "tymcz.", cls: "cs-label cs-gap" });
+	wrap.createSpan({ text: "temp", cls: "cs-label cs-gap" });
 	c.numberInput(wrap, c.state.temp_hp, (n) => c.updateState((s) => (n ? (s.temp_hp = n) : delete s.temp_hp)), { min: 0, width: "3.5em", placeholder: "0" });
 	if (withBar) {
 		const fill = el.createDiv({ cls: "cs-hp-bar" }).createDiv({ cls: "cs-hp-fill" });
@@ -94,7 +97,7 @@ function hpEditor(el: HTMLElement, c: SheetCtx, withBar: boolean) {
  */
 function maxModField(parent: HTMLElement, c: SheetCtx) {
 	const f = parent.createDiv({ cls: "cs-inline-field" });
-	f.createSpan({ text: "Maks. PW tymczasowo", cls: "cs-label" });
+	f.createSpan({ text: "Temp. max HP", cls: "cs-label" });
 	const input = c.numberInput(
 		f,
 		c.state.temp_max_hp,
@@ -107,21 +110,21 @@ function maxModField(parent: HTMLElement, c: SheetCtx) {
 			}),
 		{ width: "4em", placeholder: "±0" }
 	);
-	input.setAttr("aria-label", "Tymczasowa zmiana maksimum PW");
-	input.setAttr("title", "np. 5 z czaru Aid albo -7 z wyssania życia; znika po długim odpoczynku");
+	input.setAttr("aria-label", "Temporary change to max HP");
+	input.setAttr("title", "e.g. 5 from Aid or -7 from life drain; resets on a long rest");
 }
 
 const hpText = (c: SheetCtx) => `${currentHp(c.data, c.state)}/${maxHp(c.data, c.state)}${c.state.temp_hp ? ` (+${c.state.temp_hp})` : ""}`;
 
 export const hp: SectionDef = {
 	id: "hp",
-	label: "Punkty wytrzymałości",
+	label: "Hit points",
 	render(el, c) {
 		hpEditor(el, c, true);
 		maxModField(el.createDiv({ cls: "cs-combat-extra" }), c);
 	},
 	compact(el, c) {
-		el.createSpan({ text: "PW ", cls: "cs-label" });
+		el.createSpan({ text: "HP ", cls: "cs-label" });
 		hpEditor(el, c, false);
 		if (c.state.temp_max_hp) maxModField(el, c); // kompaktowo tylko, gdy zmiana jest aktywna
 	},
@@ -134,53 +137,53 @@ export const hp: SectionDef = {
 
 export const combat: SectionDef = {
 	id: "combat",
-	label: "Walka",
+	label: "Combat",
 	render(el, c) {
 		const d = c.data;
 		const grid = el.createDiv({ cls: "cs-combat" });
-		c.box(grid, "KP", String(d.ac ?? 10));
+		c.box(grid, "AC", String(d.ac ?? 10));
 		const hpBox = grid.createDiv({ cls: "cs-box cs-hp" });
 		hpEditor(hpBox, c, true);
-		hpBox.createDiv({ text: "PW", cls: "cs-label" });
-		c.box(grid, "Szybkość", String(d.speed ?? "9 m"));
+		hpBox.createDiv({ text: "HP", cls: "cs-label" });
+		c.box(grid, "Speed", String(d.speed ?? "30 ft."));
 		const init = initiativeBonus(d);
-		c.rollable(c.box(grid, "Inicjatywa", fmt(init)), "Inicjatywa", init);
-		c.box(grid, "Biegłość", fmt(c.prof));
-		c.box(grid, "Pasywna percepcja", String(passivePerception(c)));
+		c.rollable(c.box(grid, "Initiative", fmt(init)), "Initiative", init);
+		c.box(grid, "Proficiency", fmt(c.prof));
+		c.box(grid, "Passive Perception", String(passivePerception(c)));
 
 		const extra = el.createDiv({ cls: "cs-combat-extra" });
 		maxModField(extra, c);
 		const total = hitDiceTotal(d);
 		const die = hitDieType(d);
 		const hd = extra.createDiv({ cls: "cs-inline-field" });
-		hd.createSpan({ text: `Kości wytrzymałości${die ? ` (k${die})` : ""}`, cls: "cs-label" });
-		c.checkboxes(hd, Math.min(total, 20), c.state.hit_dice_used ?? 0, (n) => c.updateState((s) => void (s.hit_dice_used = n)), "Zużyta kość");
+		hd.createSpan({ text: `Hit Dice${die ? ` (d${die})` : ""}`, cls: "cs-label" });
+		c.checkboxes(hd, Math.min(total, 20), c.state.hit_dice_used ?? 0, (n) => c.updateState((s) => void (s.hit_dice_used = n)), "Spent die");
 		const death = extra.createDiv({ cls: "cs-inline-field" });
-		death.createSpan({ text: "Rzuty przeciw śmierci — sukcesy", cls: "cs-label" });
-		c.checkboxes(death, 3, c.state.death?.success ?? 0, (n) => c.updateState((s) => void (s.death = { ...s.death, success: n })), "Sukces");
-		death.createSpan({ text: "porażki", cls: "cs-label" });
-		c.checkboxes(death, 3, c.state.death?.fail ?? 0, (n) => c.updateState((s) => void (s.death = { ...s.death, fail: n })), "Porażka");
+		death.createSpan({ text: "Death saves — successes", cls: "cs-label" });
+		c.checkboxes(death, 3, c.state.death?.success ?? 0, (n) => c.updateState((s) => void (s.death = { ...s.death, success: n })), "Success");
+		death.createSpan({ text: "failures", cls: "cs-label" });
+		c.checkboxes(death, 3, c.state.death?.fail ?? 0, (n) => c.updateState((s) => void (s.death = { ...s.death, fail: n })), "Failure");
 		const insp = extra.createEl("label", { cls: "cs-inline-field" });
 		const cb = insp.createEl("input", { cls: "cs-check" });
 		cb.type = "checkbox";
 		cb.checked = !!c.state.inspiration;
 		c.on(cb, "change", () => c.updateState((s) => (cb.checked ? (s.inspiration = true) : delete s.inspiration)));
-		insp.createSpan({ text: "Inspiracja", cls: "cs-label" });
+		insp.createSpan({ text: "Inspiration", cls: "cs-label" });
 	},
 	compact(el, c) {
 		const d = c.data;
-		line(el, [`KP ${d.ac ?? 10}`, `PW ${hpText(c)}`, `Szybkość ${d.speed ?? "9 m"}`, `Inicjatywa ${fmt(initiativeBonus(d))}`, `Biegłość ${fmt(c.prof)}`, `PP ${passivePerception(c)}`, c.state.inspiration && "Inspiracja"]);
+		line(el, [`AC ${d.ac ?? 10}`, `HP ${hpText(c)}`, `Speed ${d.speed ?? "30 ft."}`, `Initiative ${fmt(initiativeBonus(d))}`, `Proficiency ${fmt(c.prof)}`, `PP ${passivePerception(c)}`, c.state.inspiration && "Inspiration"]);
 	},
 };
 
 export const ac: SectionDef = {
 	id: "ac",
-	label: "KP",
+	label: "AC",
 	render(el, c) {
-		c.box(el, "KP", String(c.data.ac ?? 10));
+		c.box(el, "AC", String(c.data.ac ?? 10));
 	},
 	compact(el, c) {
-		el.setText(`KP ${c.data.ac ?? 10}`);
+		el.setText(`AC ${c.data.ac ?? 10}`);
 	},
 	cell(el, c) {
 		el.setText(String(c.data.ac ?? 10));
@@ -189,12 +192,12 @@ export const ac: SectionDef = {
 
 export const passive: SectionDef = {
 	id: "passive",
-	label: "Pasywna percepcja",
+	label: "Passive Perception",
 	render(el, c) {
-		c.box(el, "Pasywna percepcja", String(passivePerception(c)));
+		c.box(el, "Passive Perception", String(passivePerception(c)));
 	},
 	compact(el, c) {
-		el.setText(`Pasywna percepcja ${passivePerception(c)}`);
+		el.setText(`Passive Perception ${passivePerception(c)}`);
 	},
 	cell(el, c) {
 		el.setText(String(passivePerception(c)));
@@ -205,9 +208,9 @@ export const passive: SectionDef = {
 
 export const conditions: SectionDef = {
 	id: "conditions",
-	label: "Stany",
+	label: "Conditions",
 	render(el, c) {
-		const input = el.createEl("input", { cls: "cs-text", attr: { type: "text", placeholder: "np. poisoned, prone" } });
+		const input = el.createEl("input", { cls: "cs-text", attr: { type: "text", placeholder: "e.g. poisoned, prone" } });
 		input.value = (c.state.conditions ?? []).join(", ");
 		c.on(input, "change", () =>
 			c.updateState((s) => {
@@ -218,7 +221,7 @@ export const conditions: SectionDef = {
 		);
 	},
 	compact(el, c) {
-		el.setText(`Stany: ${(c.state.conditions ?? []).join(", ") || "—"}`);
+		el.setText(`Conditions: ${(c.state.conditions ?? []).join(", ") || "—"}`);
 	},
 	cell(el, c) {
 		el.setText((c.state.conditions ?? []).join(", ") || "—");
@@ -229,7 +232,7 @@ export const conditions: SectionDef = {
 
 export const abilities: SectionDef = {
 	id: "abilities",
-	label: "Cechy",
+	label: "Abilities",
 	render(el, c) {
 		const grid = el.createDiv({ cls: "cs-abilities" });
 		const saves = new Set(c.data.saves ?? []);
@@ -238,16 +241,16 @@ export const abilities: SectionDef = {
 			const cell = grid.createDiv({ cls: "cs-ability" });
 			cell.createDiv({ text: ABILITY_LABELS[a], cls: "cs-label" });
 			const modEl = cell.createDiv({ text: fmt(c.mods[a]), cls: "cs-mod" });
-			c.rollable(modEl, `Test ${ABILITY_LABELS[a]}`, c.mods[a]);
+			c.rollable(modEl, `${ABILITY_LABELS[a]} check`, c.mods[a]);
 			const score = Array.isArray(scores) ? scores[ABILITIES.indexOf(a)] : scores?.[a];
 			cell.createDiv({ text: String(score ?? 10), cls: "cs-score" });
 			const save = c.mods[a] + (saves.has(a) ? c.prof : 0);
 			const saveEl = cell.createDiv({ cls: "cs-save" });
 			const dot = saveEl.createSpan({ text: saves.has(a) ? "●" : "○", cls: "cs-dot" });
-			dot.setAttr("title", "Biegłość w rzucie obronnym — kliknij, aby zmienić");
+			dot.setAttr("title", "Saving throw proficiency — click to change");
 			c.on(dot, "click", () => c.updateData((d) => toggleSave(d, a)));
-			const sv = saveEl.createSpan({ text: ` obr. ${fmt(save)}` });
-			c.rollable(sv, `Obrona ${ABILITY_LABELS[a]}`, save);
+			const sv = saveEl.createSpan({ text: ` save ${fmt(save)}` });
+			c.rollable(sv, `${ABILITY_LABELS[a]} save`, save);
 		}
 	},
 	compact(el, c) {
@@ -260,12 +263,12 @@ export const abilities: SectionDef = {
 
 export const saves: SectionDef = {
 	id: "saves",
-	label: "Rzuty obronne",
+	label: "Saving throws",
 	render(el, c) {
 		const saves = new Set(c.data.saves ?? []);
 		for (const a of ABILITIES) {
 			const bonus = c.mods[a] + (saves.has(a) ? c.prof : 0);
-			c.profRow(el, ABILITY_LABELS[a], bonus, saves.has(a) ? 1 : 0, () => c.updateData((d) => toggleSave(d, a)), `Obrona ${ABILITY_LABELS[a]}`);
+			c.profRow(el, ABILITY_LABELS[a], bonus, saves.has(a) ? 1 : 0, () => c.updateData((d) => toggleSave(d, a)), `${ABILITY_LABELS[a]} save`);
 		}
 	},
 	compact(el, c) {
@@ -279,7 +282,7 @@ export const saves: SectionDef = {
 
 const skillList = (c: SheetCtx, compactDefault: boolean) => {
 	const filter = c.o.filters.skills;
-	const all = Object.entries(SKILLS).sort((x, y) => x[1].label.localeCompare(y[1].label, "pl"));
+	const all = Object.entries(SKILLS).sort((x, y) => x[1].label.localeCompare(y[1].label, "en"));
 	if (filter?.length) return all.filter(([k, s]) => filter.includes(k) || filter.includes(s.label.toLowerCase()));
 	// Kompaktowo bez filtra: tylko umiejętności z biegłością
 	return compactDefault ? all.filter(([k]) => skillBonus(c, k).level > 0) : all;
@@ -287,7 +290,7 @@ const skillList = (c: SheetCtx, compactDefault: boolean) => {
 
 export const skills: SectionDef = {
 	id: "skills",
-	label: "Umiejętności",
+	label: "Skills",
 	render(el, c) {
 		const list = el.createDiv({ cls: "cs-skill-list" });
 		for (const [key, s] of skillList(c, false)) {

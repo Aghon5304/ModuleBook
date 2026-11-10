@@ -17,7 +17,7 @@ import { fetchImage } from "./providers";
 import { CompendiumWriter } from "./writer";
 
 const IMAGE_EXTS = new Set(["png", "jpg", "jpeg", "webp", "gif", "svg", "avif", "bmp"]);
-const KIND_SINGULAR: Record<MaterialType, string> = { spell: "czar", item: "przedmiot", monster: "potwór" };
+const KIND_SINGULAR: Record<MaterialType, string> = { spell: "spell", item: "item", monster: "monster" };
 
 /** Podpowiedzi wartości w polu tekstowym. `multi` = lista po przecinku (podpowiada ostatni element). */
 class ValueSuggest extends AbstractInputSuggest<string> {
@@ -95,7 +95,7 @@ export class HomebrewModal extends Modal {
 	}
 
 	onOpen() {
-		this.setTitle("Kreator homebrew");
+		this.setTitle("Homebrew creator");
 		this.modalEl.addClass("cs-homebrew");
 		this.render();
 	}
@@ -170,11 +170,11 @@ export class HomebrewModal extends Modal {
 
 		el.createDiv({
 			cls: "cs-import-note",
-			text: "Wpis trafia do kompendium w tym samym formacie co materiały z importu, więc działa z kartą postaci (linki, uzupełnianie czarów, ekwipunek) i z trackerem inicjatywy. Pola podpowiadają wartości z SRD i z Twojego kompendium.",
+			text: "The entry is saved to the compendium in the same format as imported content, so it works with the character sheet (links, spell details, inventory) and the initiative tracker. Fields suggest values from the SRD and your compendium.",
 		});
 
-		new Setting(el).setName("Rodzaj").addDropdown((d) => {
-			d.addOption("spell", "Czar").addOption("item", "Przedmiot").addOption("monster", "Potwór");
+		new Setting(el).setName("Type").addDropdown((d) => {
+			d.addOption("spell", "Spell").addOption("item", "Item").addOption("monster", "Monster");
 			d.setValue(f.kind).onChange((v) => {
 				this.form = { ...this.form, kind: v as MaterialType };
 				this.basedOn = null;
@@ -183,58 +183,58 @@ export class HomebrewModal extends Modal {
 		});
 
 		new Setting(el)
-			.setName("Na podstawie (opcjonalnie)")
+			.setName("Based on (optional)")
 			.setDesc(
 				this.basedOn
 					? this.basedOn.fm.homebrew === true
-						? "Edytujesz własny wpis — zapis zaktualizuje jego notatkę (Twoje „Moje notatki” zostają)."
-						: "Wczytano wpis z importu — zapis utworzy jego wersję homebrew."
-					: "Zacznij od istniejącego wpisu z kompendium albo edytuj swój homebrew."
+						? "You are editing your own entry — saving updates its note (your \"My notes\" stay)."
+						: "Loaded an imported entry — saving creates a homebrew version of it."
+					: "Start from an existing compendium entry, or edit your own homebrew."
 			)
 			.addText((t) => {
-				t.setPlaceholder(`Szukaj: ${KIND_SINGULAR[f.kind]}…`);
+				t.setPlaceholder(`Search ${KIND_SINGULAR[f.kind]}s…`);
 				if (this.basedOn) t.setValue(typeof this.basedOn.fm.name === "string" ? this.basedOn.fm.name : this.basedOn.file.basename);
 				new EntrySuggest(this.app, t.inputEl, () => this.plugin.compendium.list(this.form.kind), (hit) => this.loadFrom(hit));
 			});
 
-		new Setting(el).setName("Podstawowe").setHeading();
-		this.text(el, "Nazwa", "name", { placeholder: f.kind === "spell" ? "Ognisty Bicz" : f.kind === "item" ? "Amulet Smoka" : "Bagienny Troll" });
-		this.text(el, "Źródło", "source", { desc: "Np. nazwa kampanii. Notatka z tą samą nazwą z innego źródła dostanie dopisek „(źródło)”.", suggest: this.sourceValues });
-		this.text(el, "Inne nazwy (aliasy)", "aliases", { desc: "Po przecinku — karta postaci znajdzie wpis także po nich (np. nazwa po angielsku).", placeholder: "Fire Whip" });
+		new Setting(el).setName("Basics").setHeading();
+		this.text(el, "Name", "name", { placeholder: f.kind === "spell" ? "Fire Whip" : f.kind === "item" ? "Dragon Amulet" : "Bog Troll" });
+		this.text(el, "Source", "source", { desc: "E.g. your campaign name. A note with the same name from another source gets a \"(source)\" suffix.", suggest: this.sourceValues });
+		this.text(el, "Other names (aliases)", "aliases", { desc: "Comma-separated — the character sheet also finds the entry by these (e.g. a translated name).", placeholder: "Ognisty Bicz" });
 
 		if (f.kind === "spell") this.spellFields(el);
 		else if (f.kind === "item") this.itemFields(el);
 		else this.monsterFields(el);
 
-		new Setting(el).setName("Opis").setHeading();
+		new Setting(el).setName("Description").setHeading();
 		this.area(
 			el,
-			f.kind === "monster" ? "Opis dodatkowy" : "Opis i zasady",
+			f.kind === "monster" ? "Additional description" : "Description and rules",
 			"desc",
-			f.kind === "monster" ? "Markdown, linki [[…]] działają." : "Markdown, linki [[…]] i formuły {{ }} działają, np. „ST {{spell_dc}}”.",
+			f.kind === "monster" ? "Markdown and [[…]] links work." : "Markdown, [[…]] links and {{ }} formulas work, e.g. \"DC {{spell_dc}}\".",
 			6
 		);
 		if (f.kind !== "monster") renderCheatSheet(el);
-		this.area(el, "Opis fabularny (opcjonalnie)", "lore", "Trafia do sekcji „Opis”.", 3);
-		this.text(el, "Obraz (opcjonalnie)", "image", { desc: "Adres URL (zostanie pobrany do kompendium) albo plik z vaulta.", placeholder: "https://… lub Obrazy/bicz.png", suggest: this.imageValues });
+		this.area(el, "Lore (optional)", "lore", "Goes into the \"Description\" section.", 3);
+		this.text(el, "Image (optional)", "image", { desc: "A URL (downloaded into the compendium) or a file from the vault.", placeholder: "https://… or Images/whip.png", suggest: this.imageValues });
 
 		new Setting(el)
-			.addButton((b) => b.setButtonText("Anuluj").onClick(() => this.close()))
-			.addButton((b) => b.setButtonText("Zapisz").onClick(() => this.save(false)))
-			.addButton((b) => b.setButtonText("Zapisz i otwórz").setCta().onClick(() => this.save(true)));
+			.addButton((b) => b.setButtonText("Cancel").onClick(() => this.close()))
+			.addButton((b) => b.setButtonText("Save").onClick(() => this.save(false)))
+			.addButton((b) => b.setButtonText("Save and open").setCta().onClick(() => this.save(true)));
 	}
 
 	private spellFields(el: HTMLElement) {
-		new Setting(el).setName("Czar").setHeading();
-		new Setting(el).setName("Poziom").addDropdown((d) => {
-			d.addOption("0", "Sztuczka (0)");
+		new Setting(el).setName("Spell").setHeading();
+		new Setting(el).setName("Level").addDropdown((d) => {
+			d.addOption("0", "Cantrip (0)");
 			for (let i = 1; i <= 9; i++) d.addOption(String(i), `${i}`);
 			d.setValue(String(this.form.level)).onChange((v) => this.set("level", parseInt(v, 10)));
 		});
-		this.text(el, "Szkoła", "school", { suggest: "school" });
-		this.text(el, "Czas rzucania", "castingTime", { suggest: "casting_time" });
-		this.text(el, "Zasięg", "range", { desc: "Może mieć formułę, np. {{5 * prof}} feet.", suggest: "range" });
-		const comps = new Setting(el).setName("Komponenty");
+		this.text(el, "School", "school", { suggest: "school" });
+		this.text(el, "Casting time", "castingTime", { suggest: "casting_time" });
+		this.text(el, "Range", "range", { desc: "Can contain a formula, e.g. {{5 * prof}} feet.", suggest: "range" });
+		const comps = new Setting(el).setName("Components");
 		for (const [key, label] of [["verbal", "V"], ["somatic", "S"], ["material", "M"]] as [keyof HomebrewForm, string][])
 			comps.addToggle((t) => {
 				t.setValue(!!this.form[key]).setTooltip(label).onChange((v) => {
@@ -244,48 +244,48 @@ export class HomebrewModal extends Modal {
 				t.toggleEl.insertAdjacentText("beforebegin", label);
 			});
 		comps.controlEl.addClass("cs-import-kinds");
-		if (this.form.material) this.text(el, "Materiał", "materialText", { placeholder: "a pinch of sulfur" });
-		this.text(el, "Czas trwania", "duration", { suggest: "duration" });
-		this.toggle(el, "Koncentracja", "concentration");
-		this.toggle(el, "Rytuał", "ritual");
-		this.text(el, "Klasy", "classes", { desc: "Po przecinku.", suggest: "classes", multi: true });
-		this.text(el, "Obrażenia / leczenie", "damage", {
-			desc: "Formuła, np. 2d8 albo 1d8{{+mod.spell}} — karta postaci pokaże ją przy czarze, policzoną dla tej postaci.",
+		if (this.form.material) this.text(el, "Material", "materialText", { placeholder: "a pinch of sulfur" });
+		this.text(el, "Duration", "duration", { suggest: "duration" });
+		this.toggle(el, "Concentration", "concentration");
+		this.toggle(el, "Ritual", "ritual");
+		this.text(el, "Classes", "classes", { desc: "Comma-separated.", suggest: "classes", multi: true });
+		this.text(el, "Damage / healing", "damage", {
+			desc: "A formula, e.g. 2d8 or 1d8{{+mod.spell}} — the character sheet shows it next to the spell, evaluated for that character.",
 			placeholder: "2d8",
 		});
-		this.area(el, "Na wyższych poziomach", "higherLevel", "", 2);
+		this.area(el, "At higher levels", "higherLevel", "", 2);
 	}
 
 	private itemFields(el: HTMLElement) {
-		new Setting(el).setName("Przedmiot").setHeading();
-		this.text(el, "Kategoria", "category", { suggest: "category" });
-		this.text(el, "Rzadkość", "rarity", { suggest: "rarity" });
-		this.toggle(el, "Magiczny", "magic");
-		this.toggle(el, "Wymaga dostrojenia", "attunement", true);
-		if (this.form.attunement) this.text(el, "Dostrojenie — warunek", "attunementNote", { placeholder: "by a sorcerer" });
-		this.text(el, "Waga (lb)", "weight", { desc: "Karta postaci liczy z niej łączną wagę ekwipunku.", placeholder: "3" });
-		this.text(el, "Cena", "cost", { placeholder: "50 gp" });
-		this.text(el, "Obrażenia", "damage", {
-			desc: "Może mieć formułę, np. 1d6{{+mod.cha}} — liczy się dla postaci, która ma przedmiot.",
+		new Setting(el).setName("Item").setHeading();
+		this.text(el, "Category", "category", { suggest: "category" });
+		this.text(el, "Rarity", "rarity", { suggest: "rarity" });
+		this.toggle(el, "Magic", "magic");
+		this.toggle(el, "Requires attunement", "attunement", true);
+		if (this.form.attunement) this.text(el, "Attunement — condition", "attunementNote", { placeholder: "by a sorcerer" });
+		this.text(el, "Weight (lb)", "weight", { desc: "The character sheet uses it for total inventory weight.", placeholder: "3" });
+		this.text(el, "Cost", "cost", { placeholder: "50 gp" });
+		this.text(el, "Damage", "damage", {
+			desc: "Can contain a formula, e.g. 1d6{{+mod.cha}} — evaluated for the character who has the item.",
 			placeholder: "1d8 slashing",
 			suggest: () => suggestionsFor("damage", this.fms()),
 		});
 	}
 
 	private monsterFields(el: HTMLElement) {
-		new Setting(el).setName("Potwór").setHeading();
-		this.text(el, "Rozmiar", "size", { suggest: "size" });
-		this.text(el, "Typ", "type", { suggest: "type" });
-		this.text(el, "Charakter", "alignment", { suggest: "alignment" });
-		this.text(el, "KP", "ac", { placeholder: "15" });
-		this.text(el, "KP — skąd", "acNote", { placeholder: "natural armor" });
+		new Setting(el).setName("Monster").setHeading();
+		this.text(el, "Size", "size", { suggest: "size" });
+		this.text(el, "Type", "type", { suggest: "type" });
+		this.text(el, "Alignment", "alignment", { suggest: "alignment" });
+		this.text(el, "AC", "ac", { placeholder: "15" });
+		this.text(el, "AC — source", "acNote", { placeholder: "natural armor" });
 		this.text(el, "HP", "hp", { placeholder: "84" });
-		this.text(el, "Kości HP", "hitDice", { desc: "Tracker inicjatywy rzuca nimi HP każdego potwora.", placeholder: "8d10+40" });
-		this.text(el, "Szybkość", "speed", { placeholder: "30 ft., swim 30 ft." });
+		this.text(el, "Hit Dice", "hitDice", { desc: "The initiative tracker rolls HP for each monster with these.", placeholder: "8d10+40" });
+		this.text(el, "Speed", "speed", { placeholder: "30 ft., swim 30 ft." });
 
-		const stats = new Setting(el).setName("Cechy").setDesc("SIŁ, ZRC, KON, INT, MDR, CHA");
+		const stats = new Setting(el).setName("Ability scores").setDesc("STR, DEX, CON, INT, WIS, CHA");
 		stats.controlEl.addClass("cs-homebrew-stats");
-		["SIŁ", "ZRC", "KON", "INT", "MDR", "CHA"].forEach((label, i) =>
+		["STR", "DEX", "CON", "INT", "WIS", "CHA"].forEach((label, i) =>
 			stats.addText((t) => {
 				t.inputEl.type = "number";
 				t.inputEl.min = "1";
@@ -297,17 +297,17 @@ export class HomebrewModal extends Modal {
 				t.inputEl.setAttr("aria-label", label);
 			})
 		);
-		this.text(el, "Rzuty obronne", "saves", { placeholder: "con +8, wis +3" });
-		this.text(el, "Umiejętności", "skills", { placeholder: "perception +2, stealth +4" });
-		this.text(el, "Zmysły", "senses", { placeholder: "darkvision 60 ft., passive Perception 12", suggest: "senses" });
-		this.text(el, "Języki", "languages", { placeholder: "Common, Giant", suggest: "languages" });
-		this.text(el, "Wyzwanie (CR)", "cr", { desc: "PD liczą się same.", suggest: "cr" });
-		const hint = "Akapity „Nazwa. Opis”, oddzielone pustą linią.";
-		this.area(el, "Cechy specjalne", "traits", hint);
-		this.area(el, "Akcje", "actions", hint);
-		this.area(el, "Akcje dodatkowe", "bonusActions", hint, 2);
-		this.area(el, "Reakcje", "reactions", hint, 2);
-		this.area(el, "Akcje legendarne", "legendary", hint, 2);
+		this.text(el, "Saving throws", "saves", { placeholder: "con +8, wis +3" });
+		this.text(el, "Skills", "skills", { placeholder: "perception +2, stealth +4" });
+		this.text(el, "Senses", "senses", { placeholder: "darkvision 60 ft., passive Perception 12", suggest: "senses" });
+		this.text(el, "Languages", "languages", { placeholder: "Common, Giant", suggest: "languages" });
+		this.text(el, "Challenge (CR)", "cr", { desc: "XP is calculated automatically.", suggest: "cr" });
+		const hint = "Paragraphs \"Name. Description\", separated by a blank line.";
+		this.area(el, "Traits", "traits", hint);
+		this.area(el, "Actions", "actions", hint);
+		this.area(el, "Bonus actions", "bonusActions", hint, 2);
+		this.area(el, "Reactions", "reactions", hint, 2);
+		this.area(el, "Legendary actions", "legendary", hint, 2);
 	}
 
 	/* ---------- akcje ---------- */
@@ -319,7 +319,7 @@ export class HomebrewModal extends Modal {
 			this.basedOn = hit;
 			this.render();
 		} catch (e) {
-			new Notice(`Nie udało się wczytać wpisu: ${(e as Error).message}`);
+			new Notice(`Could not load the entry: ${(e as Error).message}`);
 		}
 	}
 
@@ -333,16 +333,16 @@ export class HomebrewModal extends Modal {
 		const writer = new CompendiumWriter(this.app, this.settings.folder, "update", this.settings.images ? fetchImage : undefined);
 		const s = await writer.write([entry], () => {}, () => false);
 		if (s.failed.length) {
-			new Notice(`Nie zapisano: ${s.failed.join("; ")}`);
+			new Notice(`Not saved: ${s.failed.join("; ")}`);
 			return;
 		}
 		const path = s.paths[0];
 		if (!path) {
-			new Notice("Notatka istnieje, ale nie ma znaczników części generowanej — nie nadpisuję jej. Zmień nazwę albo przywróć znaczniki.");
+			new Notice("The note exists but has no generated-part markers — it will not be overwritten. Rename the entry or restore the markers.");
 			return;
 		}
 		this.plugin.compendium.rebuildSoon();
-		new Notice(`${s.created ? "Utworzono" : "Zaktualizowano"} ${KIND_SINGULAR[this.form.kind]}: ${this.form.name}${s.imagesMissing ? " (nie udało się pobrać obrazu)" : ""}`);
+		new Notice(`${s.created ? "Created" : "Updated"} ${KIND_SINGULAR[this.form.kind]}: ${this.form.name}${s.imagesMissing ? " (could not download the image)" : ""}`);
 		this.close();
 		if (open) {
 			const file = this.app.vault.getAbstractFileByPath(path);
