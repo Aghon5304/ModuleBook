@@ -1,0 +1,20 @@
+{
+	"name": "dnd-character-sheet",
+	"version": "0.8.0",
+	"description": "Karta postaci D&D 5e dla Obsidiana",
+	"main": "main.js",
+	"scripts": {
+		"dev": "node esbuild.config.mjs",
+		"build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
+		"test": "tsx test/rest.test.ts && tsx test/template.test.ts"
+	},
+	"license": "MIT",
+	"devDependencies": {
+		"@types/node": "^20.0.0",
+		"esbuild": "^0.24.0",
+		"obsidian": "latest",
+		"tslib": "^2.6.0",
+		"tsx": "^4.19.0",
+		"typescript": "^5.4.0"
+	}
+}

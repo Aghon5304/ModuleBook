@@ -1,0 +1,162 @@
+import { App, TFile, TFolder, normalizePath, stringifyYaml } from "obsidian";
+import { CompendiumEntry, GEN_END, GEN_START, MATERIAL_FOLDERS, attachImages, imageExt } from "./common";
+import type { ImageData } from "./providers";
+
+const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
+const MAX_IMAGES_PER_ENTRY = 4;
+
+
+export type OverwriteMode = "skip" | "update";
+
+export interface WriteSummary {
+	created: number;
+	updated: number;
+	skipped: number;
+	failed: string[];
+	paths: string[]; // ścieżki zapisanych (utworzonych lub zaktualizowanych) notatek
+	images: number; // zapisane obrazy (nowe)
+	imagesMissing: number; // obrazy, których nie udało się pobrać (np. źródło ich nie ma)
+}
+
+const FORBIDDEN = /[\\/:*?"<>|#^[\]]/g;
+export const safeName = (name: string) => name.replace(FORBIDDEN, "").replace(/\s+/g, " ").trim() || "Bez nazwy";
+
+/** Zapisuje wpisy jako notatki: <folder>/<Spells|Items|Monsters>/<Nazwa>.md */
+export class CompendiumWriter {
+	constructor(
+		private app: App,
+		private folder: string,
+		private mode: OverwriteMode,
+		private fetchImage?: (url: string) => Promise<ImageData>
+	) {}
+
+	private async ensureFolder(path: string) {
+		const parts = normalizePath(path).split("/");
+		let cur = "";
+		for (const p of parts) {
+			cur = cur ? `${cur}/${p}` : p;
+			const existing = this.app.vault.getAbstractFileByPath(cur);
+			if (!existing) await this.app.vault.createFolder(cur);
+			else if (!(existing instanceof TFolder)) throw new Error(`${cur} istnieje i nie jest folderem`);
+		}
+	}
+
+	private noteText(e: CompendiumEntry): string {
+		return `---\n${stringifyYaml(e.fm)}---\n${GEN_START}\n${e.body}\n${GEN_END}\n\n## Moje notatki\n\n`;
+	}
+
+	async write(entries: CompendiumEntry[], onProgress: (done: number, total: number) => void, isCancelled: () => boolean): Promise<WriteSummary> {
+		const summary: WriteSummary = { created: 0, updated: 0, skipped: 0, failed: [], paths: [], images: 0, imagesMissing: 0 };
+		// Ta sama nazwa z innego źródła (albo własna notatka użytkownika) → dopisek „(źródło)”
+		const usedPaths = new Set<string>();
+
+		for (const kind of new Set(entries.map((e) => e.kind))) await this.ensureFolder(`${this.folder}/${MATERIAL_FOLDERS[kind]}`);
+
+		for (let i = 0; i < entries.length; i++) {
+			if (isCancelled()) break;
+			const e = entries[i];
+			try {
+				const dir = normalizePath(`${this.folder}/${MATERIAL_FOLDERS[e.kind]}`);
+				const base = safeName(e.name);
+				let path = normalizePath(`${dir}/${base}.md`);
+				const existing = this.app.vault.getAbstractFileByPath(path);
+				const existingSource = existing instanceof TFile ? this.app.metadataCache.getFileCache(existing)?.frontmatter?.source : undefined;
+				const clash = usedPaths.has(path) || (existing instanceof TFile && existingSource !== e.source);
+				if (clash) path = normalizePath(`${dir}/${base} (${safeName(e.source)}).md`);
+				usedPaths.add(path);
+
+				const file = this.app.vault.getAbstractFileByPath(path);
+				if (file && this.mode === "skip") {
+					summary.skipped++;
+				} else {
+					// Obrazy pobieramy tylko dla notatek, które naprawdę zapisujemy
+					const noteName = path.split("/").pop()!.replace(/\.md$/, "");
+					const images = await this.saveImages(e, noteName, summary);
+					const full = attachImages(e, images);
+					if (!file) {
+						await this.app.vault.create(path, this.noteText(full));
+						summary.created++;
+						summary.paths.push(path);
+					} else if (file instanceof TFile) {
+						if (await this.update(file, full)) {
+							summary.updated++;
+							summary.paths.push(path);
+						} else summary.skipped++;
+					}
+				}
+			} catch (err) {
+				summary.failed.push(`${e.name}: ${(err as Error).message}`);
+			}
+			if (i % 25 === 0) {
+				onProgress(i + 1, entries.length);
+				await new Promise((r) => setTimeout(r, 0)); // oddaj sterowanie interfejsowi
+			}
+		}
+		onProgress(entries.length, entries.length);
+		return summary;
+	}
+
+	/** Zapisuje obrazy wpisu w <folder>/Images/<Rodzaj>/ i zwraca ich ścieżki w vaulcie. */
+	private async saveImages(e: CompendiumEntry, noteName: string, summary: WriteSummary): Promise<string[]> {
+		const out: string[] = [];
+		const dir = normalizePath(`${this.folder}/Images/${MATERIAL_FOLDERS[e.kind]}`);
+		for (const [i, src] of e.images.slice(0, MAX_IMAGES_PER_ENTRY).entries()) {
+			const base = `${dir}/${noteName}${i ? `-${i + 1}` : ""}`;
+			// Obraz już w vaulcie (np. adres obrazów 5etools to folder w vaulcie) — tylko linkujemy
+			if (!/^https?:\/\//i.test(src)) {
+				const local = this.app.vault.getAbstractFileByPath(normalizePath(src));
+				if (local instanceof TFile) out.push(local.path);
+				else summary.imagesMissing++;
+				continue;
+			}
+			// Ten sam obraz pobrany wcześniej — użyj ponownie
+			const guess = imageExt(src);
+			const existing = guess ? this.app.vault.getAbstractFileByPath(`${base}.${guess}`) : null;
+			if (existing instanceof TFile) {
+				out.push(existing.path);
+				continue;
+			}
+			if (!this.fetchImage) continue;
+			try {
+				const img = await this.fetchImage(src);
+				const ext = imageExt(src, img.contentType);
+				if (!ext || !img.data.byteLength || img.data.byteLength > MAX_IMAGE_BYTES) {
+					summary.imagesMissing++;
+					continue;
+				}
+				await this.ensureFolder(dir);
+				const target = `${base}.${ext}`;
+				const prev = this.app.vault.getAbstractFileByPath(target);
+				if (prev instanceof TFile) await this.app.vault.modifyBinary(prev, img.data);
+				else await this.app.vault.createBinary(target, img.data);
+				out.push(target);
+				summary.images++;
+			} catch {
+				summary.imagesMissing++; // brak obrazu u źródła (np. 404) nie jest błędem importu
+			}
+		}
+		return out;
+	}
+
+	/** Podmienia tylko część między znacznikami i pola z importu we frontmatterze. */
+	private async update(file: TFile, e: CompendiumEntry): Promise<boolean> {
+		let replaced = false;
+		await this.app.vault.process(file, (text) => {
+			const start = text.indexOf(GEN_START);
+			const end = text.indexOf(GEN_END);
+			if (start === -1 || end === -1 || end < start) return text; // użytkownik usunął znaczniki — nie ruszamy
+			replaced = true;
+			return text.slice(0, start + GEN_START.length) + `\n${e.body}\n` + text.slice(end);
+		});
+		if (!replaced) return false;
+		await this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
+			for (const [k, v] of Object.entries(e.fm)) {
+				if (k === "aliases" || k === "tags") {
+					const merged = new Set([...(Array.isArray(fm[k]) ? (fm[k] as unknown[]) : []), ...(v as unknown[])]);
+					fm[k] = [...merged];
+				} else fm[k] = v;
+			}
+		});
+		return true;
+	}
+}

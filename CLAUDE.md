@@ -1,0 +1,58 @@
+# D&D Character Sheet — plugin do Obsidiana
+
+Własny plugin: modułowa karta postaci D&D 5e w notatkach Obsidiana + kompendium czarów, przedmiotów i potworów. Interfejs po polsku, dane z kompendium w języku źródła (zwykle angielskim). Wersja: patrz `manifest.json`.
+
+## Założenia (od autora — trzymaj się ich)
+
+- **Karta ma przypominać papierową.** Żadnej automatyzacji rzutów kośćmi. Edycje „ołówkiem”: wpisywane PW, checkboxy (sloty, przygotowanie, kości wytrzymałości, rzuty przeciw śmierci, użycia zdolności), pola tekstowe.
+  - W 0.6.0 kod rzutów jeszcze istnieje za przełącznikiem `settings.sheet.rolls` (domyślnie wyłączony). Kierunek: usunąć go całkiem — zapytaj autora przed usunięciem.
+- **Karta ma pasować do notatek i być modułowa:** sekcje do wyboru, ukrywania i rozkładania po notatce, własne pola. Wygląd na zmiennych motywu Obsidiana, bez własnych czcionek i ciężkich ramek.
+- Karta ma zawierać m.in. ekwipunek, spellistę, cechy, umiejętności, atuty.
+- Autor sam aktualizuje notatki i kod, gdy zmieniają się założenia — przed większą zmianą sprawdź `docs/`.
+
+## Dane
+
+- **Jedna postać = jedna notatka.** Stałe dane w bloku ` ```character ` (YAML, pierwszy blok w pliku). Zmienny stan we frontmatterze pod kluczem `cs` (`hp`, `temp_hp`, `slots_used`, `prepared`, `hit_dice_used`, `death`, `inspiration`, `conditions`, `coins`, `uses`, `custom`), zapis tylko przez `store.updateState()` (`processFrontMatter`).
+- Zmiana danych z karty (biegłości, flagi ekwipunku) idzie przez `store.updateData()` — przepisuje blok przez `stringifyYaml`.
+- **Widok oddzielony od danych:** `sheet: { show, hide, layout }` w bloku `character` albo osobny blok ` ```cs ` (bieżąca postać, `character: "[[…]]"`, `characters: [...]`, `party: true`).
+- **Kontrakt kompendium** (karta, tracker i podpowiedzi na nim polegają): notatka z frontmatterem `compendium: spell|item|monster`, `name`, `aliases`, `source`, `source_name` + pola typu; część generowana między `%% kompendium:start … %%` i `%% kompendium:end %%`, pod nią „Moje notatki” użytkownika. Import i kreator homebrew muszą pisać **ten sam format** (`spellEntry` / `itemEntry` / `monsterEntry` + `CompendiumWriter`).
+
+## Struktura
+
+| Ścieżka | Co robi |
+|---|---|
+| `main.ts` | rejestracja bloków, paneli, komend, ustawień |
+| `src/blocks.ts` | `CharacterBlock` (blok danych) i `CsViewBlock` (blok widoku, drużyna) |
+| `src/view-config.ts` | `show`/`hide`/`layout`/filtry/zestawy → lista sekcji (**czysty TS**) |
+| `src/sections/` | rejestr sekcji (`index.ts`), kontekst i klocki UI (`context.ts`), sekcje: `core.ts`, `magic.ts`, `gear.ts`, `text.ts` |
+| `src/store.ts` | odczyt/zapis bloku i stanu |
+| `src/rules.ts` | reguły 5e (modyfikatory, biegłość, sloty…) |
+| `src/encounter.ts`, `src/views/` | tracker inicjatywy, panele boczne |
+| `src/compendium/` | źródła (Open5e, D&D 5e API, pliki JSON/5etools), zapis notatek i obrazów, indeks, kreator homebrew, podpowiedzi w edytorze |
+| `src/settings-tab.ts` | zakładka ustawień |
+
+Nowa sekcja karty: dodaj `SectionDef` (`render`, opcjonalnie `compact`, `cell`, `empty`) w odpowiednim pliku `src/sections/`, zarejestruj w `SECTIONS` w `src/sections/index.ts` i dopisz etykietę w `SECTION_LABELS` w `src/view-config.ts`.
+
+## Zasady kodu
+
+- Moduły **bez importu `obsidian`** (`view-config.ts`, `rules.ts`, `compendium/common.ts`, `homebrew.ts`, `completion.ts`, konwertery `open5e.ts` / `dnd5eapi.ts` / `fivetools.ts`) mają takimi zostać — są testowane w zwykłym Node. Sieć i pliki wstrzykuj przez `Io`.
+- Zdarzenia DOM rejestruj przez `component.registerDomEvent` (każde przerysowanie ma własny `Component`), zdarzenia Obsidiana przez `registerEvent`.
+- Sieć tylko przez `requestUrl` (działa na telefonie). Plugin łączy się z siecią wyłącznie po akcji użytkownika.
+- Treści 5etools tylko z plików wskazanych przez użytkownika; D&D Beyond nieobsługiwany (brak publicznego API).
+- Teksty interfejsu po polsku; komentarze w kodzie po polsku.
+
+## Komendy
+
+- `npm install` — zależności
+- `npm run dev` — budowanie z obserwowaniem zmian
+- `npm run build` — sprawdzenie typów (`tsc`) + build produkcyjny (`main.js`)
+- Test w Obsidianie: skopiuj `main.js`, `manifest.json`, `styles.css` do `<testowy-vault>/.obsidian/plugins/dnd-character-sheet/` (zawsze osobny vault), najlepiej z pluginem Hot-Reload.
+
+## Stan i następne kroki
+
+- Kod był sprawdzany kompilatorem (strict, oficjalne typy Obsidiana) i testami logiki, ale **nie był jeszcze uruchomiony w samym Obsidianie** — pierwszy build i test to priorytet.
+- Do sprawdzenia w praktyce: format bloku `statblock` dla Fantasy Statblocks, zapis obrazów, ścieżki tokenów 5etools.
+- Zostało z planu modułowej karty: przeciąganie kolejności sekcji w ustawieniach, szablony własnych pól i komenda „Dodaj własne pole”, tryb ręcznych wyliczeń.
+- Testy jednostkowe nie są jeszcze w repozytorium — warto dodać folder `tests/` i skrypt `npm test`.
+
+Szczegóły: `docs/03-plugin-karta-postaci.md` (historia wersji, architektura), `docs/04-plan-integracja-5etools.md` (źródła i import), `docs/05-plan-modularna-karta.md` (modułowa karta).

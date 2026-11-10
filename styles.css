@@ -1,0 +1,273 @@
+/* Karta postaci — korzysta ze zmiennych motywu Obsidiana, więc działa w jasnym i ciemnym */
+
+.cs-sheet {
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-l, 12px);
+	padding: 16px;
+	background: var(--background-secondary);
+	font-size: var(--font-ui-small);
+}
+
+.cs-header { margin-bottom: 12px; }
+.cs-name { margin: 0; font-size: 1.5em; }
+.cs-subtitle { color: var(--text-muted); }
+
+.cs-label {
+	font-size: 0.75em;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+	color: var(--text-muted);
+}
+
+.cs-clickable { cursor: pointer; }
+.cs-clickable:hover { background: var(--background-modifier-hover); }
+
+/* Pasek walki */
+.cs-combat {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+	gap: 8px;
+	margin-bottom: 12px;
+}
+.cs-box {
+	background: var(--background-primary);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m, 8px);
+	padding: 8px;
+	text-align: center;
+}
+.cs-box-value { font-size: 1.3em; font-weight: 600; }
+
+.cs-hp-controls { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.cs-hp-controls button { padding: 0 8px; height: 24px; }
+.cs-hp-bar {
+	height: 4px;
+	margin-top: 6px;
+	border-radius: 2px;
+	background: var(--background-modifier-border);
+	overflow: hidden;
+}
+.cs-hp-fill { height: 100%; background: var(--color-red); transition: width 0.2s; }
+
+/* Cechy */
+.cs-abilities {
+	display: grid;
+	grid-template-columns: repeat(6, 1fr);
+	gap: 6px;
+	margin-bottom: 12px;
+}
+@media (max-width: 500px) {
+	.cs-abilities { grid-template-columns: repeat(3, 1fr); }
+}
+.cs-ability {
+	background: var(--background-primary);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m, 8px);
+	padding: 6px 2px;
+	text-align: center;
+}
+.cs-mod { font-size: 1.4em; font-weight: 700; }
+.cs-score { color: var(--text-muted); }
+
+/* Kolumny: obrona + umiejętności */
+.cs-columns {
+	display: grid;
+	grid-template-columns: 1fr 2fr;
+	gap: 12px;
+}
+@media (max-width: 500px) {
+	.cs-columns { grid-template-columns: 1fr; }
+}
+
+.cs-section h4 { margin: 8px 0 4px; }
+.cs-row { display: flex; gap: 8px; padding: 2px 4px; border-radius: 4px; }
+.cs-dot { width: 1em; color: var(--interactive-accent); }
+.cs-row-bonus { width: 2.5em; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* Ataki */
+.cs-attacks { width: 100%; border-collapse: collapse; }
+.cs-attacks th, .cs-attacks td { padding: 4px 6px; text-align: left; }
+
+.cs-features { margin: 0; padding-left: 1.2em; }
+
+.cs-error {
+	color: var(--text-error);
+	border: 1px solid var(--text-error);
+	border-radius: 6px;
+	padding: 8px;
+}
+
+/* ---------- v0.2: nagłówek z akcjami ---------- */
+.cs-header { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: flex-start; }
+.cs-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.cs-btn { font-size: var(--font-ui-smaller); padding: 2px 10px; height: auto; min-height: 26px; }
+.cs-btn-small { padding: 0 8px; min-height: 22px; }
+.cs-strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+.cs-dot { cursor: pointer; border-radius: 50%; text-align: center; }
+.cs-dot:hover { background: var(--background-modifier-active-hover); }
+.cs-table { width: 100%; border-collapse: collapse; }
+.cs-table th, .cs-table td { padding: 4px 6px; text-align: left; }
+.cs-formula { text-decoration: underline dotted; }
+.cs-dice p, .cs-spell-name p, .cs-notes > p:first-child { margin: 0; display: inline; }
+
+/* ---------- czary ---------- */
+.cs-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.cs-chip {
+	display: flex; gap: 6px; align-items: baseline;
+	padding: 2px 10px; border-radius: 999px;
+	background: var(--background-primary); border: 1px solid var(--background-modifier-border);
+}
+.cs-slots { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+.cs-slot-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.cs-slot-label { width: 4em; color: var(--text-muted); }
+.cs-slot {
+	width: 16px; height: 16px; cursor: pointer;
+	border: 2px solid var(--interactive-accent); border-radius: 4px;
+}
+.cs-slot.is-used { background: var(--background-modifier-border); border-color: var(--text-faint); }
+.cs-slot:not(.is-used) { background: var(--interactive-accent); }
+.cs-slot-count { margin-left: 6px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.cs-filter { margin-bottom: 6px; }
+.cs-spell-level { font-weight: 600; margin: 6px 0 2px; color: var(--text-muted); }
+.cs-spell { display: flex; align-items: center; gap: 8px; padding: 3px 4px; border-radius: 4px; }
+.cs-spell:hover { background: var(--background-modifier-hover); }
+.cs-spell.is-unprepared .cs-spell-main { opacity: 0.55; }
+.cs-only-prepared .cs-spell.is-unprepared,
+.cs-only-prepared .cs-spell-group.is-all-unprepared { display: none; }
+.cs-prep, .cs-prep-spacer { width: 16px; flex: none; margin: 0; }
+.cs-spell-main { flex: 1; min-width: 0; }
+.cs-spell-meta { font-size: 0.85em; color: var(--text-muted); }
+.cs-tag {
+	margin-left: 6px; font-size: 0.75em; padding: 0 5px; border-radius: 4px;
+	background: var(--background-modifier-border); color: var(--text-muted);
+}
+.cs-spell-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+
+/* ---------- panele boczne ---------- */
+.cs-view { padding: 8px; }
+.cs-view .cs-sheet { padding: 10px; }
+.cs-in-view .cs-columns { grid-template-columns: 1fr; }
+.cs-in-view .cs-abilities { grid-template-columns: repeat(3, 1fr); }
+.cs-view-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.cs-view-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-empty { color: var(--text-muted); padding: 12px 4px; }
+
+/* ---------- tracker inicjatywy ---------- */
+.cs-init-tools { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; margin-bottom: 6px; }
+.cs-init-group { display: flex; gap: 2px; }
+.cs-init-round { font-weight: 600; margin: 4px 0 8px; }
+.cs-init-list { display: flex; flex-direction: column; gap: 6px; }
+.cs-init-row {
+	display: flex; align-items: center; gap: 8px; padding: 6px;
+	border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m, 8px);
+	background: var(--background-secondary);
+}
+.cs-init-row.is-active { border-color: var(--interactive-accent); box-shadow: inset 3px 0 0 var(--interactive-accent); }
+.cs-init-row.is-down { opacity: 0.5; }
+.cs-init-row.is-down .cs-init-name { text-decoration: line-through; }
+.cs-init-value { width: 3.2em; text-align: center; font-weight: 700; }
+.cs-init-info { flex: 1; min-width: 0; }
+.cs-init-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-init-name.is-pc { color: var(--text-accent); }
+.cs-init-hp { text-align: center; }
+.cs-init-hp-ctrl { display: flex; gap: 2px; align-items: center; }
+.cs-init-hp-ctrl button { padding: 0 6px; min-height: 22px; height: 22px; }
+.cs-init-amount { width: 3em; height: 22px; text-align: center; }
+
+/* ---------- v0.3: ekwipunek ---------- */
+.cs-inventory tr.is-equipped td:first-child { box-shadow: inset 3px 0 0 var(--interactive-accent); }
+.cs-inv-flags { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.cs-inv-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; color: var(--text-muted); }
+.cs-error-text { color: var(--text-error); }
+
+/* ---------- v0.3: pobieranie do kompendium ---------- */
+.cs-import-note {
+	font-size: var(--font-ui-smaller); color: var(--text-muted);
+	border-left: 3px solid var(--interactive-accent); padding: 4px 10px; margin: -4px 0 8px;
+}
+.cs-import-urls { width: 100%; min-width: 260px; font-family: var(--font-monospace); font-size: var(--font-ui-smaller); }
+.cs-import-kinds { gap: 12px; flex-wrap: wrap; }
+.cs-import-search { width: 100%; margin: 4px 0 6px; }
+.cs-import-sources {
+	max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px;
+	border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m, 8px); padding: 6px;
+}
+.cs-import-source { display: flex; gap: 8px; align-items: flex-start; padding: 3px 4px; border-radius: 4px; cursor: pointer; }
+.cs-import-source:hover { background: var(--background-modifier-hover); }
+.cs-import-source input { margin-top: 3px; }
+.cs-import-status { white-space: pre-wrap; font-size: var(--font-ui-small); margin-top: 8px; min-height: 1.5em; }
+.cs-settings-info { font-size: var(--font-ui-small); color: var(--text-muted); margin: 8px 0 16px; }
+
+/* ---------- v0.5: kreator homebrew i podpowiedzi ---------- */
+.cs-homebrew { width: min(720px, 95vw); }
+.cs-homebrew-area { flex-wrap: wrap; }
+.cs-homebrew-area .setting-item-control { flex: 1 1 100%; }
+.cs-homebrew-area textarea { width: 100%; min-height: 4em; font-size: var(--font-ui-small); }
+.cs-homebrew-stats { gap: 4px; flex-wrap: wrap; }
+.cs-homebrew-stats input { width: 4.2em; text-align: center; }
+.cs-suggest .cs-label { text-transform: none; letter-spacing: 0; }
+
+/* ---------- v0.6: modułowa karta ---------- */
+/* Karta jak część notatki: bez ramki wokół całości, moduły na tle jak callout */
+.cs-sheet { border: none; background: transparent; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.cs-view .cs-sheet { padding: 0; }
+.cs-module { background: var(--background-secondary); border-radius: var(--callout-radius, var(--radius-m, 8px)); padding: 10px 12px; }
+.cs-module-title { font-weight: var(--font-semibold, 600); color: var(--text-muted); font-size: var(--font-ui-small); margin-bottom: 6px; }
+.cs-module-body { font-size: var(--font-text-size, inherit); }
+.cs-module.is-compact { padding: 6px 10px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.cs-module.is-compact .cs-module-title { margin: 0; flex: none; }
+.cs-module.is-compact .cs-module-body { flex: 1; min-width: 0; }
+.cs-sheet.is-compact { gap: 4px; }
+.cs-name { font-size: 1.4em; font-weight: 700; line-height: 1.2; }
+.cs-line, .cs-compact-line { color: var(--text-normal); }
+.cs-label { text-transform: none; letter-spacing: 0; }
+.cs-inline-md p { display: inline; margin: 0; }
+.cs-empty { color: var(--text-faint); font-size: var(--font-ui-small); }
+.cs-data-only { color: var(--text-faint); font-size: var(--font-ui-smaller); padding: 2px 0; }
+.cs-formula-plain { font-variant-numeric: tabular-nums; }
+
+/* Edycje „ołówkiem” */
+.cs-num { width: 4em; text-align: center; padding: 0 4px; height: 26px; }
+.cs-text { width: 100%; max-width: 420px; height: 26px; }
+.cs-checks { display: inline-flex; gap: 3px; vertical-align: middle; flex-wrap: wrap; }
+.cs-check { margin: 0; cursor: pointer; }
+.cs-hp-edit { display: flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: wrap; }
+.cs-gap { margin-left: 6px; }
+.cs-combat-extra { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; }
+.cs-inline-field { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cs-module.is-compact .cs-inline-field { margin-right: 12px; }
+.cs-save { font-size: var(--font-ui-smaller); color: var(--text-muted); margin-top: 2px; }
+.cs-ability { background: var(--background-primary); }
+.cs-box { background: var(--background-primary); }
+.cs-skill-list { columns: 2 220px; column-gap: 16px; }
+.cs-skill-list .cs-row { break-inside: avoid; }
+.cs-coins { display: flex; flex-wrap: wrap; gap: 10px; }
+.cs-coin { display: inline-flex; align-items: center; gap: 4px; }
+.cs-deflist { margin-bottom: 4px; }
+.cs-custom-row { display: flex; align-items: center; gap: 8px; margin: 2px 0; flex-wrap: wrap; }
+.cs-features li { margin-bottom: 4px; }
+.cs-spell-list .is-unprepared.cs-inline-md { opacity: 0.55; }
+
+/* Tabela drużyny */
+.cs-party .cs-table th { color: var(--text-muted); font-weight: 600; font-size: var(--font-ui-small); }
+.cs-party .cs-table td { vertical-align: middle; }
+.cs-party .cs-table td .cs-inline-field { margin: 0; }
+
+/* ---------- v0.6.1: podpis z imieniem (karta bez sekcji header) ---------- */
+.cs-caption { font-weight: var(--font-semibold, 600); }
+.cs-sheet.is-compact .cs-caption { margin-bottom: 2px; }
+
+/* ---------- v0.7: odpoczynki i tymczasowe maksimum PW ---------- */
+.cs-hp-mod { color: var(--text-accent); cursor: help; }
+.cs-init-temp { color: var(--text-accent); font-weight: normal; }
+
+/* ---------- v0.8: formuły {{ }} ---------- */
+.cs-tpl { text-decoration: underline dotted var(--text-faint); text-underline-offset: 3px; cursor: help; }
+.cs-tpl-formula {
+	font-family: var(--font-monospace); font-size: 0.9em; color: var(--text-muted);
+	background: var(--code-background); border-radius: 4px; padding: 0 3px; cursor: help;
+}
+.cs-tpl-error { color: var(--text-error); font-family: var(--font-monospace); font-size: 0.9em; cursor: help; }
+.cs-tpl-help { margin: 0 0 12px; }
+.cs-tpl-help summary { cursor: pointer; color: var(--text-muted); margin: 4px 0; }
+.cs-tpl-help code { white-space: nowrap; }
