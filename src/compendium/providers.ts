@@ -6,7 +6,7 @@ import { createOpen5e } from "./open5e";
 
 const isUrl = (s: string) => /^https?:\/\//i.test(s);
 
-async function get(url: string) {
+export async function get(url: string) {
 	try {
 		return await requestUrl({ url, method: "GET", headers: { Accept: "application/json" } });
 	} catch (e) {

@@ -1,6 +1,7 @@
 import { Modal, Notice, Setting } from "obsidian";
 import type CharacterSheetPlugin from "../../main";
 import { MATERIAL_LABELS, MaterialType, Provider, ProviderId, SourceInfo } from "./common";
+import { LibraryModal } from "./library-modal";
 import { fetchImage } from "./providers";
 import { CompendiumWriter } from "./writer";
 
@@ -65,6 +66,16 @@ export class ImportModal extends Modal {
 				});
 			});
 		el.createDiv({ cls: "cs-import-note", text: p.licenseNote });
+		if (this.providerId === "5etools")
+			new Setting(el)
+				.setName("Masz cały folder data/ albo ZIP z 5etools?")
+				.setDesc("Biblioteka 5etools sama znajdzie pliki, pokaże pełne nazwy książek i podgląd importu.")
+				.addButton((b) =>
+					b.setButtonText("Otwórz Bibliotekę 5etools").onClick(() => {
+						this.close();
+						new LibraryModal(this.plugin).open();
+					})
+				);
 
 		// 2. Adres
 		const urlSetting = new Setting(el).setName("2. Adres źródła").setDesc(p.urlHint);

@@ -2,6 +2,7 @@ import { App, PluginSettingTab, Setting, normalizePath } from "obsidian";
 import type CharacterSheetPlugin from "../main";
 import { HomebrewModal } from "./compendium/homebrew-modal";
 import { ImportModal } from "./compendium/import-modal";
+import { LibraryModal } from "./compendium/library-modal";
 import { SECTION_IDS, formatPresets, parsePresets, resolveView, toList } from "./view-config";
 
 export class CharacterSheetSettingTab extends PluginSettingTab {
@@ -23,6 +24,17 @@ export class CharacterSheetSettingTab extends PluginSettingTab {
 			.setName("Pobierz materiały")
 			.setDesc("Wybierz źródło, podaj jego adres, zaznacz materiały i książki, a plugin zapisze je jako notatki.")
 			.addButton((b) => b.setButtonText("Pobierz materiały…").setCta().onClick(() => new ImportModal(this.plugin).open()));
+
+		const lib = c.library;
+		const imported = Object.keys(lib.imported);
+		new Setting(el)
+			.setName("Biblioteka 5etools")
+			.setDesc(
+				lib.kind
+					? `Połączono: ${lib.location || "plik ZIP z tej sesji"}.${imported.length ? ` Zaimportowane książki: ${imported.join(", ")}.` : ""}`
+					: "Wskaż raz pełne dane 5etools (adres, plik ZIP albo folder), a potem zaznaczaj książki, które masz — z pełnymi nazwami, podglądem i aktualizacją."
+			)
+			.addButton((b) => b.setButtonText("Otwórz bibliotekę…").onClick(() => new LibraryModal(this.plugin).open()));
 
 		new Setting(el)
 			.setName("Kreator homebrew")

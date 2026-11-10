@@ -4,6 +4,7 @@ import { CompendiumEditorSuggest } from "./src/compendium/editor-suggest";
 import { HomebrewModal } from "./src/compendium/homebrew-modal";
 import { CompendiumIndex } from "./src/compendium/index";
 import { ImportModal } from "./src/compendium/import-modal";
+import { LibraryModal } from "./src/compendium/library-modal";
 import { createIo, createProviders } from "./src/compendium/providers";
 import type { Provider, ProviderId } from "./src/compendium/common";
 import { EncounterController } from "./src/encounter";
@@ -141,6 +142,7 @@ export default class CharacterSheetPlugin extends Plugin {
 
 		this.addRibbonIcon("user", "Panel karty postaci", () => this.openView(VIEW_CHARACTER));
 		this.addRibbonIcon("swords", "Tracker inicjatywy", () => this.openView(VIEW_INITIATIVE));
+		this.addRibbonIcon("library", "Biblioteka 5etools", () => new LibraryModal(this).open());
 
 		/** Komenda działająca na bieżącej notatce (sprawdzenie bloku robi już sama akcja). */
 		const onActive = (id: string, name: string, run: (file: TFile) => unknown) =>
@@ -169,6 +171,7 @@ export default class CharacterSheetPlugin extends Plugin {
 		this.addCommand({ id: "next-turn", name: "Następna tura", callback: () => this.encounter.nextTurn() });
 		this.addCommand({ id: "previous-turn", name: "Poprzednia tura", callback: () => this.encounter.previousTurn() });
 		this.addCommand({ id: "import-compendium", name: "Pobierz materiały do kompendium", callback: () => new ImportModal(this).open() });
+		this.addCommand({ id: "open-5etools-library", name: "Biblioteka 5etools (wybierz książki)", callback: () => new LibraryModal(this).open() });
 		this.addCommand({ id: "homebrew-spell", name: "Kreator homebrew: czar", callback: () => new HomebrewModal(this, "spell").open() });
 		this.addCommand({ id: "homebrew-item", name: "Kreator homebrew: przedmiot", callback: () => new HomebrewModal(this, "item").open() });
 		this.addCommand({ id: "homebrew-monster", name: "Kreator homebrew: potwór", callback: () => new HomebrewModal(this, "monster").open() });
@@ -215,6 +218,7 @@ export default class CharacterSheetPlugin extends Plugin {
 				...(comp ?? {}),
 				urls: { ...defaults.compendium.urls, ...(comp?.urls ?? {}) },
 				sources: { ...defaults.compendium.sources, ...(comp?.sources ?? {}) },
+				library: { ...defaults.compendium.library, ...(comp?.library ?? {}) },
 			},
 		};
 	}

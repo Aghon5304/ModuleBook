@@ -28,14 +28,14 @@ Własny plugin: modułowa karta postaci D&D 5e w notatkach Obsidiana + kompendiu
 | `src/store.ts` | odczyt/zapis bloku i stanu |
 | `src/rules.ts` | reguły 5e (modyfikatory, biegłość, sloty…) |
 | `src/encounter.ts`, `src/views/` | tracker inicjatywy, panele boczne |
-| `src/compendium/` | źródła (Open5e, D&D 5e API, pliki JSON/5etools), zapis notatek i obrazów, indeks, kreator homebrew, podpowiedzi w edytorze |
+| `src/compendium/` | źródła (Open5e, D&D 5e API, pliki JSON/5etools), Biblioteka 5etools (`fivetools-library.ts` + `library-modal.ts`: pełny `data/` z URL/ZIP/folderu → wybór książek → podgląd → import), zapis notatek i obrazów, indeks, kreator homebrew, podpowiedzi w edytorze |
 | `src/settings-tab.ts` | zakładka ustawień |
 
 Nowa sekcja karty: dodaj `SectionDef` (`render`, opcjonalnie `compact`, `cell`, `empty`) w odpowiednim pliku `src/sections/`, zarejestruj w `SECTIONS` w `src/sections/index.ts` i dopisz etykietę w `SECTION_LABELS` w `src/view-config.ts`.
 
 ## Zasady kodu
 
-- Moduły **bez importu `obsidian`** (`view-config.ts`, `rules.ts`, `compendium/common.ts`, `homebrew.ts`, `completion.ts`, konwertery `open5e.ts` / `dnd5eapi.ts` / `fivetools.ts`) mają takimi zostać — są testowane w zwykłym Node. Sieć i pliki wstrzykuj przez `Io`.
+- Moduły **bez importu `obsidian`** (`view-config.ts`, `rules.ts`, `compendium/common.ts`, `homebrew.ts`, `completion.ts`, konwertery `open5e.ts` / `dnd5eapi.ts` / `fivetools.ts`, biblioteka `fivetools-library.ts` / `fivetools-copy.ts` / `fivetools-zip.ts`) mają takimi zostać — są testowane w zwykłym Node. Sieć i pliki wstrzykuj przez `Io`.
 - Zdarzenia DOM rejestruj przez `component.registerDomEvent` (każde przerysowanie ma własny `Component`), zdarzenia Obsidiana przez `registerEvent`.
 - Sieć tylko przez `requestUrl` (działa na telefonie). Plugin łączy się z siecią wyłącznie po akcji użytkownika.
 - Treści 5etools tylko z plików wskazanych przez użytkownika; D&D Beyond nieobsługiwany (brak publicznego API).
@@ -53,6 +53,7 @@ Nowa sekcja karty: dodaj `SectionDef` (`render`, opcjonalnie `compact`, `cell`, 
 - Kod był sprawdzany kompilatorem (strict, oficjalne typy Obsidiana) i testami logiki, ale **nie był jeszcze uruchomiony w samym Obsidianie** — pierwszy build i test to priorytet.
 - Do sprawdzenia w praktyce: format bloku `statblock` dla Fantasy Statblocks, zapis obrazów, ścieżki tokenów 5etools.
 - Zostało z planu modułowej karty: przeciąganie kolejności sekcji w ustawieniach, szablony własnych pól i komenda „Dodaj własne pole”, tryb ręcznych wyliczeń.
-- Testy jednostkowe nie są jeszcze w repozytorium — warto dodać folder `tests/` i skrypt `npm test`.
+- Testy: `npm test` (folder `test/`). Konwersję 5etools sprawdzisz na prawdziwych danych: `FIVETOOLS_ZIP=<zip z data/> npx tsx test/fivetools.test.ts`.
+- Biblioteka 5etools: domyślnie pole adresu jest puste (użytkownik sam wskazuje dane). Nieprzetestowane w Obsidianie: okno biblioteki, wybór pliku ZIP (ścieżka przez `webUtils`), pobieranie z adresu online (strona może zwracać 403).
 
 Szczegóły: `docs/03-plugin-karta-postaci.md` (historia wersji, architektura), `docs/04-plan-integracja-5etools.md` (źródła i import), `docs/05-plan-modularna-karta.md` (modułowa karta).

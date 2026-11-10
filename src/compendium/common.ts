@@ -96,6 +96,11 @@ export interface ItemInfo {
 	weight?: number;
 	cost?: string;
 	damage?: string;
+	ac?: string; // zbroje i tarcze, np. "18" albo "+2"
+	properties?: string; // właściwości broni, np. "Versatile (1d10), Finesse"
+	range?: string; // zasięg broni, np. "80/320 ft."
+	mastery?: string; // mistrzostwo broni (zasady 2024)
+	requirements?: string; // np. "Strength 15, Stealth Disadvantage"
 	magic: boolean;
 	desc: string;
 	lore?: string;
@@ -134,6 +139,9 @@ export interface MonsterInfo {
 	bonusActions: NamedText[];
 	reactions: NamedText[];
 	legendary: NamedText[];
+	legendaryIntro?: string; // wstęp do akcji legendarnych
+	lairActions?: string; // Markdown
+	regionalEffects?: string; // Markdown
 	lore?: string;
 	images?: string[];
 }
@@ -246,12 +254,23 @@ export function itemEntry(it: ItemInfo, source: string, sourceName: string): Com
 		weight: it.weight || undefined,
 		cost: it.cost,
 		damage: it.damage,
+		ac: it.ac,
+		properties: it.properties,
 		magic: it.magic || undefined,
 	});
 	const sub = [it.category, it.rarity, it.attunement ? `wymaga dostrojenia${it.attunementNote ? ` (${it.attunementNote})` : ""}` : undefined]
 		.filter(Boolean)
 		.join(", ");
-	const facts = [it.weight ? `**Waga:** ${it.weight} lb` : undefined, it.cost ? `**Cena:** ${it.cost}` : undefined, it.damage ? `**Obrażenia:** ${it.damage}` : undefined]
+	const facts = [
+		it.ac ? `**KP:** ${it.ac}` : undefined,
+		it.damage ? `**Obrażenia:** ${it.damage}` : undefined,
+		it.range ? `**Zasięg:** ${it.range}` : undefined,
+		it.properties ? `**Właściwości:** ${it.properties}` : undefined,
+		it.mastery ? `**Mistrzostwo:** ${it.mastery}` : undefined,
+		it.requirements ? `**Wymagania:** ${it.requirements}` : undefined,
+		it.weight ? `**Waga:** ${it.weight} lb` : undefined,
+		it.cost ? `**Cena:** ${it.cost}` : undefined,
+	]
 		.filter(Boolean)
 		.join(" · ");
 	const parts = [`# ${it.name}`, sub ? `*${cap(sub)}*` : "", facts, it.desc, it.lore ? `## Opis\n\n${it.lore}` : "", `*Źródło: ${sourceName}*`];
@@ -285,8 +304,8 @@ export function monsterEntry(m: MonsterInfo, source: string, sourceName: string,
 
 	const fmtMap = (r?: Record<string, number>) =>
 		r && Object.keys(r).length ? Object.entries(r).map(([k, v]) => `${cap(k.replace(/_/g, " "))} ${signed(v)}`).join(", ") : undefined;
-	const section = (title: string, list: NamedText[]) =>
-		list.length ? `### ${title}\n\n${list.map((t) => `***${t.name}.*** ${t.desc}`).join("\n\n")}` : "";
+	const section = (title: string, list: NamedText[], intro?: string) =>
+		list.length ? `### ${title}\n\n${intro ? `${intro}\n\n` : ""}${list.map((t) => `***${t.name}.*** ${t.desc}`).join("\n\n")}` : "";
 
 	const lines = [
 		`*${[m.size, m.type].filter(Boolean).join(" ")}${m.alignment ? `, ${m.alignment}` : ""}*`,
@@ -312,7 +331,9 @@ export function monsterEntry(m: MonsterInfo, source: string, sourceName: string,
 		section("Akcje", m.actions),
 		section("Akcje dodatkowe", m.bonusActions),
 		section("Reakcje", m.reactions),
-		section("Akcje legendarne", m.legendary),
+		section("Akcje legendarne", m.legendary, m.legendaryIntro),
+		m.lairActions ? `### Akcje legowiska\n\n${m.lairActions}` : "",
+		m.regionalEffects ? `### Efekty regionalne\n\n${m.regionalEffects}` : "",
 		m.lore ? `## Opis\n\n${m.lore}` : "",
 		`*Źródło: ${sourceName}*`,
 	];
@@ -397,7 +418,10 @@ export function imageExt(url: string, contentType?: string): string | undefined 
  */
 export function attachImages(e: CompendiumEntry, vaultPaths: string[], width = 300): CompendiumEntry {
 	if (!vaultPaths.length) return e;
-	const embeds = vaultPaths.map((p) => `![[${p}|${width}]]`).join(" ");
+	// Ścieżka w vaulcie → osadzenie wiki; adres URL (tryb „tylko linki”) → osadzenie Markdown
+	const isUrl = (p: string) => /^https?:\/\//i.test(p);
+	const ref = (p: string) => (isUrl(p) ? p : `[[${p}]]`);
+	const embeds = vaultPaths.map((p) => (isUrl(p) ? `![|${width}](${p.replace(/ /g, "%20")})` : `![[${p}|${width}]]`)).join(" ");
 	const lines = e.body.split("\n");
 	const h = lines.findIndex((l) => l.startsWith("# "));
 	if (h === -1) lines.unshift(embeds, "");
@@ -406,10 +430,18 @@ export function attachImages(e: CompendiumEntry, vaultPaths: string[], width = 3
 	body = body.replace(/```statblock\n([\s\S]*?)\n```/, (all, json: string) => {
 		try {
 			const sb = JSON.parse(json) as Record<string, unknown>;
-			return "```statblock\n" + JSON.stringify({ image: `[[${vaultPaths[0]}]]`, ...sb }, null, 2) + "\n```";
+			return "```statblock\n" + JSON.stringify({ image: ref(vaultPaths[0]), ...sb }, null, 2) + "\n```";
 		} catch {
 			return all;
 		}
 	});
-	return { ...e, body, fm: { ...e.fm, image: `[[${vaultPaths[0]}]]` } };
+	return { ...e, body, fm: { ...e.fm, image: ref(vaultPaths[0]) } };
+}
+
+/** Czy użytkownik dopisał coś pod „Moje notatki” (albo poza częścią generowaną)? */
+export function hasUserContent(text: string): boolean {
+	const end = text.indexOf(GEN_END);
+	if (end === -1) return true; // brak znaczników — to nie nasz format, nie ruszamy
+	const rest = text.slice(end + GEN_END.length).replace(/^\s*## Moje notatki\s*/, "");
+	return rest.trim().length > 0;
 }

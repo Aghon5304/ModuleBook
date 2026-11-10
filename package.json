@@ -6,7 +6,7 @@
 	"scripts": {
 		"dev": "node esbuild.config.mjs",
 		"build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
-		"test": "tsx test/rest.test.ts && tsx test/template.test.ts"
+		"test": "tsx test/rest.test.ts && tsx test/template.test.ts && tsx test/fivetools.test.ts"
 	},
 	"license": "MIT",
 	"devDependencies": {
@@ -16,5 +16,8 @@
 		"tslib": "^2.6.0",
 		"tsx": "^4.19.0",
 		"typescript": "^5.4.0"
+	},
+	"dependencies": {
+		"fflate": "^0.8.2"
 	}
 }

@@ -23,12 +23,43 @@ export const safeName = (name: string) => name.replace(FORBIDDEN, "").replace(/\
 
 /** Zapisuje wpisy jako notatki: <folder>/<Spells|Items|Monsters>/<Nazwa>.md */
 export class CompendiumWriter {
+	/**
+	 * `fetchImage` — pobieranie obrazów do vaulta; bez niego, przy `linkImages`, notatki osadzają obrazy
+	 * prosto z adresu URL (tryb „tylko linki”: nic nie jest pobierane, obraz wyświetla się z internetu).
+	 */
 	constructor(
 		private app: App,
 		private folder: string,
 		private mode: OverwriteMode,
-		private fetchImage?: (url: string) => Promise<ImageData>
+		private fetchImage?: (url: string) => Promise<ImageData>,
+		private linkImages = false
 	) {}
+
+	/** Ścieżka notatki wpisu: <Nazwa>.md, a przy kolizji z innym źródłem <Nazwa> (<źródło>).md */
+	private resolvePath(e: CompendiumEntry, usedPaths: Set<string>): string {
+		const dir = normalizePath(`${this.folder}/${MATERIAL_FOLDERS[e.kind]}`);
+		const base = safeName(e.name);
+		let path = normalizePath(`${dir}/${base}.md`);
+		const existing = this.app.vault.getAbstractFileByPath(path);
+		const existingSource = existing instanceof TFile ? this.app.metadataCache.getFileCache(existing)?.frontmatter?.source : undefined;
+		const clash = usedPaths.has(path) || (existing instanceof TFile && existingSource !== e.source);
+		if (clash) path = normalizePath(`${dir}/${base} (${safeName(e.source)}).md`);
+		usedPaths.add(path);
+		return path;
+	}
+
+	/** Podgląd bez zapisu: ile notatek powstanie, ile zostanie zaktualizowanych lub pominiętych. */
+	preview(entries: CompendiumEntry[]): { create: number; update: number; skip: number } {
+		const used = new Set<string>();
+		const out = { create: 0, update: 0, skip: 0 };
+		for (const e of entries) {
+			const exists = !!this.app.vault.getAbstractFileByPath(this.resolvePath(e, used));
+			if (!exists) out.create++;
+			else if (this.mode === "skip") out.skip++;
+			else out.update++;
+		}
+		return out;
+	}
 
 	private async ensureFolder(path: string) {
 		const parts = normalizePath(path).split("/");
@@ -56,15 +87,7 @@ export class CompendiumWriter {
 			if (isCancelled()) break;
 			const e = entries[i];
 			try {
-				const dir = normalizePath(`${this.folder}/${MATERIAL_FOLDERS[e.kind]}`);
-				const base = safeName(e.name);
-				let path = normalizePath(`${dir}/${base}.md`);
-				const existing = this.app.vault.getAbstractFileByPath(path);
-				const existingSource = existing instanceof TFile ? this.app.metadataCache.getFileCache(existing)?.frontmatter?.source : undefined;
-				const clash = usedPaths.has(path) || (existing instanceof TFile && existingSource !== e.source);
-				if (clash) path = normalizePath(`${dir}/${base} (${safeName(e.source)}).md`);
-				usedPaths.add(path);
-
+				const path = this.resolvePath(e, usedPaths);
 				const file = this.app.vault.getAbstractFileByPath(path);
 				if (file && this.mode === "skip") {
 					summary.skipped++;
@@ -107,6 +130,11 @@ export class CompendiumWriter {
 				const local = this.app.vault.getAbstractFileByPath(normalizePath(src));
 				if (local instanceof TFile) out.push(local.path);
 				else summary.imagesMissing++;
+				continue;
+			}
+			// Tryb „tylko linki”: osadzamy adres URL, nic nie pobieramy
+			if (this.linkImages) {
+				out.push(src);
 				continue;
 			}
 			// Ten sam obraz pobrany wcześniej — użyj ponownie

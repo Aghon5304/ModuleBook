@@ -164,6 +164,19 @@ export interface CompendiumSettings {
 	urls: Record<SourceProvider, string>;
 	sources: Record<SourceProvider, string[]>; // zaznaczone książki/dokumenty
 	materials: MaterialKind[];
+	library: LibrarySettings;
+}
+
+/** Biblioteka 5etools: skąd brać dane i które książki użytkownik posiada. */
+export interface LibrarySettings {
+	kind: "" | "url" | "path"; // "" = jeszcze nie połączono; path = folder albo plik ZIP
+	location: string; // adres URL albo ścieżka (w vaulcie lub — na komputerze — na dysku)
+	imageBase: string; // adres URL lub folder z obrazami 5etools (img/)
+	books: string[]; // „moje książki” — ostatnio zaznaczone
+	imported: Record<string, { date: string; version?: string }>; // książka → kiedy i z jakiej wersji danych
+	materials: MaterialKind[];
+	reprints: "newest" | "all";
+	images: "none" | "links" | "tokens" | "all";
 }
 
 export interface SheetSettings {
@@ -213,5 +226,15 @@ export const DEFAULT_SETTINGS: PluginSettings = {
 		urls: { open5e: "https://api.open5e.com", dnd5eapi: "https://www.dnd5eapi.co", "5etools": "" },
 		sources: { open5e: [], dnd5eapi: ["srd-2014"], "5etools": [] },
 		materials: ["spell", "item"],
+		library: {
+			kind: "",
+			location: "",
+			imageBase: "",
+			books: [],
+			imported: {},
+			materials: ["spell", "item", "monster"],
+			reprints: "newest",
+			images: "tokens",
+		},
 	},
 };

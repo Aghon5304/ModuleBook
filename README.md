@@ -199,6 +199,22 @@ Ustawienia → D&D Character Sheet → **Pobierz materiały…** (albo komenda �
 
 **Sieć:** plugin łączy się z internetem tylko po kliknięciu „Wczytaj listę” lub „Pobierz” — z adresem źródła, który wpiszesz, i (przy włączonych obrazach) z adresami obrazów podanymi w danych tego źródła lub w polu „Adres obrazów 5etools”.
 
+### Biblioteka 5etools
+
+Ikona biblioteki na wstążce, komenda **„Biblioteka 5etools (wybierz książki)”** albo Ustawienia → **Otwórz bibliotekę…**. Pełne dane 5etools wskazujesz **raz**, potem tylko zaznaczasz książki, które posiadasz.
+
+1. **Połącz źródło** — jedno z trzech:
+   - **plik ZIP** (domyślnie, działa offline i na telefonie): wydanie źródeł 5etools (Releases repozytorium na GitHubie) albo ZIP modułu Plutonium do Foundry — oba zawierają cały folder `data/`. Ścieżka w vaulcie albo, na komputerze, dowolna ścieżka na dysku (nie trzeba kopiować pliku do vaulta). Przycisk „Wybierz plik…” na telefonie wczytuje ZIP do pamięci na czas sesji;
+   - **folder**: rozpakowany 5etools albo sam `data/` (w vaulcie lub na dysku);
+   - **adres online**: adres strony 5etools albo jej kopii — folder `data/` plugin znajdzie sam. Strona może blokować automatyczne pobieranie; wtedy użyj ZIP.
+   - Opcjonalnie **adres obrazów** (URL albo folder `img/`) — potrzebny dla tokenów i ilustracji.
+2. **Zaznacz książki** — pełne nazwy z `books.json`/`adventures.json`, grupy (podręczniki podstawowe, dodatki, settingi, przygody), edycja 2014/2024, wyszukiwarka, szybkie zestawy („Podstawowe 2024”, „Podstawowe 2014”, „Moje książki”). Przy zaimportowanej książce widać datę importu albo „jest nowsza wersja” (gdy zmieniła się wersja danych), a ikoną kosza usuniesz jej notatki — notatki z Twoimi dopiskami pod „Moje notatki” zostają.
+3. **Opcje**: materiały, **ten sam wpis w kilku książkach** („tylko najnowsza wersja” — np. Fireball z PHB 2024 zamiast z 2014, gdy zaznaczysz obie książki — albo wszystkie wersje), **obrazy** (bez obrazów / tylko linki bez pobierania / tokeny potworów / wszystkie), statblock, co zrobić z istniejącymi notatkami.
+4. **Podgląd** przed zapisem: ile notatek powstanie, ile zostanie zaktualizowanych lub pominiętych, ile starszych wersji pominięto, ile obrazów i ile mniej więcej MB, podział na książki.
+5. **Import** z postępem i możliwością przerwania. Uwagi trafiają do notatki `Import 5etools — log.md` w folderze kompendium. **„Zaktualizuj moje książki”** pobiera ponownie wszystkie zaimportowane książki i podmienia tylko część wygenerowaną.
+
+Co biblioteka bierze z danych 5etools: wpisy-kopie (`_copy`, ok. 1/5 potworów) z ich zmianami, także gdy kopiują z niezaznaczonej książki; czarowanie potworów (2014 jako cecha, 2024 jako akcja/akcja dodatkowa/reakcja); akcje legowiska i efekty regionalne; warianty magicznych przedmiotów (`magicvariants.json`, np. Flame Tongue, +1 Weapon); klasy czarów (`spells/sources.json`); KP, właściwości, mistrzostwo i wymagania broni i zbroi; opisy i obrazy z plików fluff. Etykiety ze znaczników 5etools zostają po angielsku, jak reszta treści.
+
 ### Kreator homebrew
 
 Ustawienia → **Kreator homebrew** (Czar / Przedmiot / Potwór) albo komendy „Kreator homebrew: czar / przedmiot / potwór”.
@@ -227,7 +243,7 @@ Podczas pisania nazw pod `spells:`, `inventory:` i `attacks:` pojawia się lista
 
 ## Komendy
 
-Pobierz materiały do kompendium · Kreator homebrew: czar / przedmiot / potwór · Wstaw szablon karty postaci · Otwórz panel karty postaci · Otwórz tracker inicjatywy · Przypnij bieżącą postać do panelu · Krótki odpoczynek (bieżąca postać) · Długi odpoczynek (bieżąca postać) · Dodaj bieżącą postać do walki · Następna tura · Poprzednia tura · Przełącz ułatwienie/utrudnienie (ma znaczenie tylko przy włączonych rzutach)
+Pobierz materiały do kompendium · Biblioteka 5etools (wybierz książki) · Kreator homebrew: czar / przedmiot / potwór · Wstaw szablon karty postaci · Otwórz panel karty postaci · Otwórz tracker inicjatywy · Przypnij bieżącą postać do panelu · Krótki odpoczynek (bieżąca postać) · Długi odpoczynek (bieżąca postać) · Dodaj bieżącą postać do walki · Następna tura · Poprzednia tura · Przełącz ułatwienie/utrudnienie (ma znaczenie tylko przy włączonych rzutach)
 
 ## Gdzie są dane
 
@@ -328,7 +344,10 @@ Klucze umiejętności: `acrobatics, animal_handling, arcana, athletics, deceptio
 | `src/template.ts` | formuły `{{ }}`: zmienne postaci, parser bez `eval`, tekst i pola liczbowe — bez zależności od Obsidiana |
 | `src/template-notes.ts` | formuły w notatkach (post-processor: `@Postać`, notatka postaci, podgląd z karty) i ściąga w kreatorze |
 | `src/template-suggest.ts` | podpowiedzi po wpisaniu `{{` |
-| `test/rest.test.ts`, `test/template.test.ts` | testy odpoczynków, PW, obrażeń i formuł (`npm test`) |
+| `test/rest.test.ts`, `test/template.test.ts`, `test/fivetools.test.ts` | testy odpoczynków, PW, obrażeń, formuł i konwersji 5etools (`npm test`; `FIVETOOLS_DATA=<data/>` albo `FIVETOOLS_ZIP=<zip>` dodaje test na prawdziwych danych) |
+| `src/compendium/fivetools-library.ts` | Biblioteka 5etools: katalog książek, plan importu, przedruki (bez zależności od Obsidiana) |
+| `src/compendium/fivetools-copy.ts`, `fivetools-zip.ts` | wpisy `_copy` z trybami `_mod`; odczyt ZIP (`fflate`) — bez zależności od Obsidiana |
+| `src/compendium/library-sources.ts`, `library-modal.ts` | źródła biblioteki (URL, vault, dysk, ZIP) i okno biblioteki |
 | `src/compendium/common.ts` | wspólne typy i budowanie notatek (bez zależności od Obsidiana — testowalne w Node) |
 | `src/compendium/open5e.ts`, `dnd5eapi.ts`, `fivetools.ts` | dostawcy źródeł i konwersja danych |
 | `src/compendium/providers.ts` | sieć (`requestUrl`) i odczyt plików z vaulta |
