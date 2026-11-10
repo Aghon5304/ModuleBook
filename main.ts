@@ -142,7 +142,7 @@ export default class CharacterSheetPlugin extends Plugin {
 
 		this.addRibbonIcon("user", "Panel karty postaci", () => this.openView(VIEW_CHARACTER));
 		this.addRibbonIcon("swords", "Tracker inicjatywy", () => this.openView(VIEW_INITIATIVE));
-		this.addRibbonIcon("library", "Biblioteka 5etools", () => new LibraryModal(this).open());
+		this.updateLibraryRibbon();
 
 		/** Komenda działająca na bieżącej notatce (sprawdzenie bloku robi już sama akcja). */
 		const onActive = (id: string, name: string, run: (file: TFile) => unknown) =>
@@ -225,6 +225,19 @@ export default class CharacterSheetPlugin extends Plugin {
 
 	async saveSettings() {
 		await this.saveData(this.settings);
+	}
+
+	private libraryRibbon: HTMLElement | null = null;
+
+	/** Pokazuje albo chowa ikonę Biblioteki 5etools na pasku bocznym (ustawienie `library.ribbon`). */
+	updateLibraryRibbon() {
+		const show = this.settings.compendium.library.ribbon;
+		if (show && !this.libraryRibbon) {
+			this.libraryRibbon = this.addRibbonIcon("library", "Biblioteka 5etools", () => new LibraryModal(this).open());
+		} else if (!show && this.libraryRibbon) {
+			this.libraryRibbon.remove();
+			this.libraryRibbon = null;
+		}
 	}
 
 	/** Przerysowuje karty (np. po zmianie ustawień kompendium lub karty). */

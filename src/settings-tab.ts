@@ -37,6 +37,17 @@ export class CharacterSheetSettingTab extends PluginSettingTab {
 			.addButton((b) => b.setButtonText("Otwórz bibliotekę…").onClick(() => new LibraryModal(this.plugin).open()));
 
 		new Setting(el)
+			.setName("Ikona biblioteki na pasku bocznym")
+			.setDesc("Pokazuje ikonę Biblioteki 5etools na lewym pasku. Bez niej bibliotekę otworzysz komendą „Biblioteka 5etools (wybierz książki)” albo przyciskiem wyżej.")
+			.addToggle((t) =>
+				t.setValue(lib.ribbon).onChange(async (v) => {
+					lib.ribbon = v;
+					await this.plugin.saveSettings();
+					this.plugin.updateLibraryRibbon();
+				})
+			);
+
+		new Setting(el)
 			.setName("Kreator homebrew")
 			.setDesc("Własny czar, przedmiot lub potwór z podpowiedziami w polach — zapisany w tym samym formacie co pobrane materiały.")
 			.addButton((b) => b.setButtonText("Czar").onClick(() => new HomebrewModal(this.plugin, "spell").open()))

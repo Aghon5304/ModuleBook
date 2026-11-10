@@ -6850,6 +6850,13 @@ var CharacterSheetSettingTab = class extends import_obsidian15.PluginSettingTab 
     new import_obsidian15.Setting(el).setName("Biblioteka 5etools").setDesc(
       lib.kind ? `Po\u0142\u0105czono: ${lib.location || "plik ZIP z tej sesji"}.${imported.length ? ` Zaimportowane ksi\u0105\u017Cki: ${imported.join(", ")}.` : ""}` : "Wska\u017C raz pe\u0142ne dane 5etools (adres, plik ZIP albo folder), a potem zaznaczaj ksi\u0105\u017Cki, kt\xF3re masz \u2014 z pe\u0142nymi nazwami, podgl\u0105dem i aktualizacj\u0105."
     ).addButton((b) => b.setButtonText("Otw\xF3rz bibliotek\u0119\u2026").onClick(() => new LibraryModal(this.plugin).open()));
+    new import_obsidian15.Setting(el).setName("Ikona biblioteki na pasku bocznym").setDesc("Pokazuje ikon\u0119 Biblioteki 5etools na lewym pasku. Bez niej bibliotek\u0119 otworzysz komend\u0105 \u201EBiblioteka 5etools (wybierz ksi\u0105\u017Cki)\u201D albo przyciskiem wy\u017Cej.").addToggle(
+      (t) => t.setValue(lib.ribbon).onChange(async (v) => {
+        lib.ribbon = v;
+        await this.plugin.saveSettings();
+        this.plugin.updateLibraryRibbon();
+      })
+    );
     new import_obsidian15.Setting(el).setName("Kreator homebrew").setDesc("W\u0142asny czar, przedmiot lub potw\xF3r z podpowiedziami w polach \u2014 zapisany w tym samym formacie co pobrane materia\u0142y.").addButton((b) => b.setButtonText("Czar").onClick(() => new HomebrewModal(this.plugin, "spell").open())).addButton((b) => b.setButtonText("Przedmiot").onClick(() => new HomebrewModal(this.plugin, "item").open())).addButton((b) => b.setButtonText("Potw\xF3r").onClick(() => new HomebrewModal(this.plugin, "monster").open()));
     new import_obsidian15.Setting(el).setName("Domy\u015Blne \u017Ar\xF3d\u0142o homebrew").setDesc("Np. nazwa kampanii. Kreator wpisze je w nowych wpisach (mo\u017Cna zmieni\u0107 przy ka\u017Cdym).").addText(
       (t) => t.setPlaceholder("Homebrew").setValue(c.homebrewSource).onChange(async (v) => {
@@ -7151,7 +7158,8 @@ var DEFAULT_SETTINGS = {
       imported: {},
       materials: ["spell", "item", "monster"],
       reprints: "newest",
-      images: "tokens"
+      images: "tokens",
+      ribbon: true
     }
   }
 };
@@ -7471,6 +7479,7 @@ var CharacterSheetPlugin = class extends import_obsidian20.Plugin {
   constructor() {
     super(...arguments);
     this.settings = structuredClone(DEFAULT_SETTINGS);
+    this.libraryRibbon = null;
   }
   async onload() {
     await this.loadSettings();
@@ -7512,7 +7521,7 @@ var CharacterSheetPlugin = class extends import_obsidian20.Plugin {
     });
     this.addRibbonIcon("user", "Panel karty postaci", () => this.openView(VIEW_CHARACTER));
     this.addRibbonIcon("swords", "Tracker inicjatywy", () => this.openView(VIEW_INITIATIVE));
-    this.addRibbonIcon("library", "Biblioteka 5etools", () => new LibraryModal(this).open());
+    this.updateLibraryRibbon();
     const onActive = (id, name, run) => this.addCommand({
       id,
       name,
@@ -7586,6 +7595,16 @@ var CharacterSheetPlugin = class extends import_obsidian20.Plugin {
   }
   async saveSettings() {
     await this.saveData(this.settings);
+  }
+  /** Pokazuje albo chowa ikonę Biblioteki 5etools na pasku bocznym (ustawienie `library.ribbon`). */
+  updateLibraryRibbon() {
+    const show = this.settings.compendium.library.ribbon;
+    if (show && !this.libraryRibbon) {
+      this.libraryRibbon = this.addRibbonIcon("library", "Biblioteka 5etools", () => new LibraryModal(this).open());
+    } else if (!show && this.libraryRibbon) {
+      this.libraryRibbon.remove();
+      this.libraryRibbon = null;
+    }
   }
   /** Przerysowuje karty (np. po zmianie ustawień kompendium lub karty). */
   refreshSheets() {

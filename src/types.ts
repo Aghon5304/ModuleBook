@@ -177,6 +177,7 @@ export interface LibrarySettings {
 	materials: MaterialKind[];
 	reprints: "newest" | "all";
 	images: "none" | "links" | "tokens" | "all";
+	ribbon: boolean; // ikona biblioteki na pasku bocznym (wstążce)
 }
 
 export interface SheetSettings {
@@ -235,6 +236,7 @@ export const DEFAULT_SETTINGS: PluginSettings = {
 			materials: ["spell", "item", "monster"],
 			reprints: "newest",
 			images: "tokens",
+			ribbon: true,
 		},
 	},
 };
