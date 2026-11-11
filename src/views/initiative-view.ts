@@ -1,7 +1,7 @@
 import { Component, ItemView, Notice, TFile, WorkspaceLeaf, setIcon } from "obsidian";
 import type CharacterSheetPlugin from "../../main";
 import { EVENT_ENCOUNTER } from "../encounter";
-import { CharacterSuggestModal, MonsterModal, MonsterSuggestModal } from "../modals";
+import { CharacterSuggestModal, ConfirmModal, MonsterModal, MonsterSuggestModal } from "../modals";
 import { fmt } from "../rules";
 import type { Combatant } from "../types";
 
@@ -101,7 +101,7 @@ export class InitiativeView extends ItemView {
 		this.iconButton(flow, "chevron-right", "Next turn", () => this.enc.nextTurn());
 		this.iconButton(flow, "trash-2", "Clear encounter", () => {
 			if (!state.combatants.length) return;
-			if (confirm("Remove everyone from the encounter?")) this.enc.clear();
+			new ConfirmModal(this.app, "Remove everyone from the encounter?", "Clear encounter", () => this.enc.clear()).open();
 		});
 
 		el.createDiv({ cls: "cs-init-round", text: `Round ${state.round}` });
@@ -110,7 +110,7 @@ export class InitiativeView extends ItemView {
 		if (!list.length) {
 			el.createDiv({
 				cls: "cs-empty",
-				text: "Add characters and monsters, then roll initiative. The \"To combat\" button on a character sheet adds it here too.",
+				text: "Add characters and monsters, then roll initiative. \"Add to combat\" in a character sheet's menu adds it here too.",
 			});
 			return;
 		}
@@ -154,7 +154,7 @@ export class InitiativeView extends ItemView {
 		// HP: wpisz wartość i kliknij − (obrażenia; najpierw schodzą PW tymczasowe) albo + (leczenie)
 		const hpEl = row.createDiv({ cls: "cs-init-hp" });
 		const hpLine = hpEl.createDiv({ cls: "cs-strong", text: `${hp}/${c.hpMax ?? "?"}` });
-		if (temp) hpLine.createSpan({ text: ` +${temp}`, cls: "cs-init-temp", attr: { title: "PW tymczasowe" } });
+		if (temp) hpLine.createSpan({ text: ` +${temp}`, cls: "cs-init-temp", attr: { title: "Temporary HP" } });
 		const ctrl = hpEl.createDiv({ cls: "cs-init-hp-ctrl" });
 		const minus = ctrl.createEl("button", { text: "−", attr: { "aria-label": "Damage" } });
 		const amount = ctrl.createEl("input", { cls: "cs-init-amount" });

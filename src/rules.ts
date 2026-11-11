@@ -183,7 +183,7 @@ export function rollFormula(formula: string): { total: number; detail: string } 
 
 export function d20(mode: RollMode): { value: number; detail: string } {
 	const a = 1 + Math.floor(Math.random() * 20);
-	if (mode === "normal") return { value: a, detail: `k20=${a}` };
+	if (mode === "normal") return { value: a, detail: `d20=${a}` };
 	const b = 1 + Math.floor(Math.random() * 20);
 	const value = mode === "adv" ? Math.max(a, b) : Math.min(a, b);
 	return { value, detail: `${mode === "adv" ? "advantage" : "disadvantage"} [${a}, ${b}]` };

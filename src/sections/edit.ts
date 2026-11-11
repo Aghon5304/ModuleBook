@@ -41,9 +41,11 @@ function numOrFormula(v: string): number | string | undefined {
 }
 
 function number(parent: HTMLElement, c: SheetCtx, label: string, value: number | undefined, set: (v: number | undefined) => void, opts: { min?: number; max?: number; width?: string; stepper?: boolean } = {}) {
-	const f = field(parent, label, "is-number");
+	// Nie <label>: przyciski −/+ są w środku, a klik w podpis <label> uruchamiałby pierwszy z nich (−1)
+	const f = parent.createDiv({ cls: "cs-edit-field is-number" });
+	f.createSpan({ text: label, cls: "cs-label" });
 	const wrap = f.createSpan({ cls: "cs-stepper" });
-	const input = wrap.createEl("input", { cls: "cs-num", attr: { type: "number" } });
+	const input = wrap.createEl("input", { cls: "cs-num", attr: { type: "number", "aria-label": label } });
 	if (opts.min !== undefined) input.min = String(opts.min);
 	if (opts.max !== undefined) input.max = String(opts.max);
 	if (opts.width) input.style.width = opts.width;
@@ -58,7 +60,6 @@ function number(parent: HTMLElement, c: SheetCtx, label: string, value: number |
 			const n = (parseInt(input.value, 10) || 0) + d;
 			input.value = String(Math.max(opts.min ?? -Infinity, Math.min(opts.max ?? Infinity, n)));
 			commit();
-			input.dispatchEvent(new Event("cs-step"));
 		};
 		const minus = wrap.createEl("button", { text: "−", cls: "cs-step", attr: { "aria-label": `${label} −1` } });
 		const plus = wrap.createEl("button", { text: "+", cls: "cs-step", attr: { "aria-label": `${label} +1` } });
@@ -143,7 +144,7 @@ const abilities: Editor = (el, c) => {
 	for (const a of ABILITIES) {
 		const cell = g.createDiv({ cls: "cs-ability" });
 		const modEl = createDiv();
-		const input = number(cell, c, ABILITY_LABELS[a], stats[a] ?? 10, (v) => {
+		number(cell, c, ABILITY_LABELS[a], stats[a] ?? 10, (v) => {
 			stats[a] = v ?? 10;
 			c.data.stats = { ...stats };
 			modEl.setText(fmt(modifier(v ?? 10)));
@@ -151,7 +152,6 @@ const abilities: Editor = (el, c) => {
 		modEl.addClass("cs-mod");
 		modEl.setText(fmt(modifier(stats[a] ?? 10)));
 		cell.appendChild(modEl);
-		void input;
 	}
 	el.createDiv({ cls: "cs-label", text: "Saving throw proficiencies: click the dots in the Saving throws section, or below." });
 	const saves = el.createDiv({ cls: "cs-edit-grid" });

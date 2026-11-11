@@ -60,6 +60,8 @@ test("blankCharacterYaml: pusta karta z kością, PW i slotami", () => {
 	assert.doesNotMatch(fighter, /spellcasting/);
 	assert.match(blankCharacterYaml({ name: "W", className: "Warlock" }), /recharge: short/);
 	assert.match(blankCharacterYaml({ name: "" }), /^name: New character$/m);
+	assert.ok(!blankCharacterYaml({ name: "W" }).includes("sheet:"));
+	assert.ok(blankCharacterYaml({ name: "W", dataOnly: true }).includes("sheet: { show: [] }"));
 });
 
 test("cleanCharacter: puste wiersze znikają, nazwy i id zostają", () => {

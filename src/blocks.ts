@@ -1,9 +1,9 @@
 import { Component, MarkdownRenderChild, TFile, debounce, parseYaml } from "obsidian";
 import type CharacterSheetPlugin from "../main";
-import { renderParty, renderSheet } from "./sections";
+import { keepFocus, renderParty, renderSheet } from "./sections";
 import type { SheetOptions } from "./sections";
 import type { LoadedCharacter } from "./store";
-import type { CharacterData } from "./types";
+import type { CharacterData, CharacterState } from "./types";
 import { resolveView, toList } from "./view-config";
 
 const PARTY_FALLBACK = ["header", "ac", "hp", "passive", "conditions"];
@@ -47,6 +47,10 @@ export class CharacterBlock extends MarkdownRenderChild {
 		const json = JSON.stringify(state);
 		if (!force && this.inner && json === this.stateJson) return; // zmiana w innej części notatki
 		this.stateJson = json;
+		keepFocus(this.containerEl, () => this.draw(file, state));
+	}
+
+	private draw(file: TFile, state: CharacterState) {
 		if (this.inner) this.removeChild(this.inner);
 		this.inner = this.addChild(new Component());
 		const el = this.containerEl;
@@ -159,6 +163,10 @@ export class CsViewBlock extends MarkdownRenderChild {
 		if (token !== this.token) return; // w międzyczasie zaczęło się nowsze rysowanie
 
 		this.watched = new Set(files.map((f) => f.path));
+		keepFocus(this.containerEl, () => this.draw(loaded, errors, multi));
+	}
+
+	private draw(loaded: LoadedCharacter[], errors: string[], multi: boolean) {
 		if (this.inner) this.removeChild(this.inner);
 		this.inner = this.addChild(new Component());
 		const el = this.containerEl;

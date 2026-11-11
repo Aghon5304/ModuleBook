@@ -12,12 +12,12 @@ import { NewCharacterModal, ShortRestModal } from "./src/modals";
 import { blankCharacterYaml } from "./src/new-character";
 import { CharacterSheetSettingTab } from "./src/settings-tab";
 import { ROLL_MODE_LABELS, abilityMods, cleanCharacter, d20, fmt, hitDiceTotal, hitDieType, nextRollMode } from "./src/rules";
-import { EVENT_ROLL_MODE, HOVER_SOURCE } from "./src/sections";
+import { EVENT_ROLL_MODE, HOVER_SOURCE, noticeWithUndo } from "./src/sections";
 import { CharacterStore, parseCharacter } from "./src/store";
 import { TemplateNotes } from "./src/template-notes";
 import { TemplateSuggest } from "./src/template-suggest";
 import type { LoadedCharacter } from "./src/store";
-import { DEFAULT_SETTINGS, type CharacterData, type PluginSettings } from "./src/types";
+import { DEFAULT_SETTINGS, type CharacterData, type CharacterState, type PluginSettings } from "./src/types";
 import { migratePresets } from "./src/view-config";
 import { CharacterView, VIEW_CHARACTER } from "./src/views/character-view";
 import { InitiativeView, VIEW_INITIATIVE } from "./src/views/initiative-view";
@@ -113,7 +113,8 @@ export default class CharacterSheetPlugin extends Plugin {
 		// Indeks kompendium: zbuduj po starcie, potem nadążaj za zmianami w folderze
 		this.app.workspace.onLayoutReady(() => this.compendium.rebuild());
 		this.registerEvent(
-			this.app.metadataCache.on("changed", (file) => {
+			this.app.metadataCache.on("changed", (file, data) => {
+				this.store.noteChanged(file.path, data); // indeks notatek z kartą (przed nasłuchami bloków)
 				if (this.compendium.isCompendiumFile(file)) this.compendium.rebuildSoon();
 			})
 		);
@@ -146,7 +147,9 @@ export default class CharacterSheetPlugin extends Plugin {
 		this.addRibbonIcon("swords", "Initiative tracker", () => this.openView(VIEW_INITIATIVE));
 		this.updateLibraryRibbon();
 		this.updateStateVisibility();
-		this.register(() => document.body.removeClass("cs-hide-state"));
+		// Okna wydzielone (popout) mają własne body
+		this.registerEvent(this.app.workspace.on("window-open", (win) => win.doc.body.toggleClass("cs-hide-state", this.settings.sheet.hideState)));
+		this.register(() => this.eachBody((b) => b.removeClass("cs-hide-state")));
 
 		/** Komenda działająca na bieżącej notatce (sprawdzenie bloku robi już sama akcja). */
 		const onActive = (id: string, name: string, run: (file: TFile) => unknown) =>
@@ -187,11 +190,27 @@ export default class CharacterSheetPlugin extends Plugin {
 		this.addCommand({ id: "homebrew-spell", name: "Homebrew creator: spell", callback: () => new HomebrewModal(this, "spell").open() });
 		this.addCommand({ id: "homebrew-item", name: "Homebrew creator: item", callback: () => new HomebrewModal(this, "item").open() });
 		this.addCommand({ id: "homebrew-monster", name: "Homebrew creator: monster", callback: () => new HomebrewModal(this, "monster").open() });
-		this.addCommand({ id: "cycle-roll-mode", name: "Cycle advantage/disadvantage", callback: () => this.cycleRollMode() });
+		this.addCommand({
+			id: "cycle-roll-mode",
+			name: "Cycle advantage/disadvantage",
+			// Tylko przy włączonych rzutach — na „papierowej” karcie komenda nic by nie robiła
+			checkCallback: (checking) => {
+				if (!this.settings.sheet.rolls) return false;
+				if (!checking) void this.cycleRollMode();
+				return true;
+			},
+		});
 
 		// Zmiana nazwy lub usunięcie notatek postaci
 		this.registerEvent(
 			this.app.vault.on("rename", async (file, oldPath) => {
+				this.store.noteRenamed(oldPath, file.path);
+				// Trwająca edycja idzie za notatką
+				const draft = this.drafts.get(oldPath);
+				if (draft) {
+					this.drafts.delete(oldPath);
+					this.drafts.set(file.path, draft);
+				}
 				if (this.settings.pinnedCharacter === oldPath) await this.setPinned(file.path);
 				await this.encounter.renameFile(oldPath, file.path);
 				this.compendium.rebuildSoon();
@@ -199,6 +218,8 @@ export default class CharacterSheetPlugin extends Plugin {
 		);
 		this.registerEvent(
 			this.app.vault.on("delete", async (file) => {
+				this.store.noteDeleted(file.path);
+				this.drafts.delete(file.path);
 				if (this.settings.pinnedCharacter === file.path) await this.setPinned(null);
 			})
 		);
@@ -260,9 +281,11 @@ export default class CharacterSheetPlugin extends Plugin {
 			const base = name.replace(/[\\/:*?"<>|#^[\]]/g, "").trim() || "New character";
 			let path = normalizePath(`${folder.path}/${base}.md`);
 			for (let i = 2; this.app.vault.getAbstractFileByPath(path); i++) path = normalizePath(`${folder.path}/${base} ${i}.md`);
-			const file = await this.app.vault.create(path, "```character\n" + blankCharacterYaml({ name, className, level }) + "```\n\n## Notes\n\n");
+			// Karta na górze (krótki blok cs), dane na dole pod „Data” — kursor w edytorze nie wpada w długi YAML
+			const body = "```cs\n```\n\n## Notes\n\n\n## Data\n\n```character\n" + blankCharacterYaml({ name, className, level, dataOnly: true }) + "```\n";
+			const file = await this.app.vault.create(path, body);
 			await this.app.workspace.getLeaf(false).openFile(file);
-			new Notice(`Created character: ${name}. Fill in ability scores, AC and HP in the character block.`);
+			new Notice(`Created character: ${name}. Click "Edit character" on the sheet to fill in ability scores, AC and HP.`);
 		}).open();
 	}
 
@@ -312,7 +335,14 @@ export default class CharacterSheetPlugin extends Plugin {
 
 	/** Chowa (albo pokazuje) stan karty `cs` w panelu Właściwości — dane dalej są w notatce. */
 	updateStateVisibility() {
-		document.body.toggleClass("cs-hide-state", this.settings.sheet.hideState);
+		this.eachBody((b) => b.toggleClass("cs-hide-state", this.settings.sheet.hideState));
+	}
+
+	/** Body głównego okna i okien wydzielonych. */
+	private eachBody(fn: (body: HTMLElement) => void) {
+		const docs = new Set<Document>([document]);
+		this.app.workspace.iterateAllLeaves((leaf) => void docs.add(leaf.view.containerEl.ownerDocument));
+		for (const d of docs) fn(d.body);
 	}
 
 	/** Przerysowuje karty (np. po zmianie ustawień kompendium lub karty). */
@@ -411,7 +441,15 @@ export default class CharacterSheetPlugin extends Plugin {
 	async longRest(file: TFile) {
 		const loaded = await this.loadForAction(file);
 		if (!loaded) return;
+		// Stan sprzed odpoczynku — jedno kliknięcie czyści PW, sloty i użycia, więc daje się cofnąć
+		const before: CharacterState = JSON.parse(JSON.stringify(loaded.state));
 		await this.store.longRest(file, loaded.data);
-		new Notice(`${loaded.data.name ?? file.basename}: long rest — HP, spell slots, feature uses and Hit Dice restored.`);
+		noticeWithUndo(`${loaded.data.name ?? file.basename}: long rest — HP, spell slots, feature uses and Hit Dice restored.`, () =>
+			this.store.updateState(file, (s) => {
+				const rec = s as Record<string, unknown>;
+				for (const k of Object.keys(rec)) delete rec[k];
+				Object.assign(rec, before);
+			})
+		);
 	}
 }

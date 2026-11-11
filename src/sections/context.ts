@@ -11,6 +11,55 @@ export const HOVER_SOURCE = "dnd-character-sheet";
 
 const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+/** Komunikat z przyciskiem „Undo” (usunięcie pozycji, długi odpoczynek…). */
+export function noticeWithUndo(message: string, undo: () => unknown, ms = 8000) {
+	const notice = new Notice(
+		createFragment((f) => {
+			f.appendText(`${message} `);
+			const btn = f.createEl("button", { text: "Undo", cls: "cs-btn cs-btn-small" });
+			btn.addEventListener("click", () => {
+				void undo();
+				notice.hide();
+			});
+		}),
+		ms
+	);
+	return notice;
+}
+
+const FOCUSABLE = "input, textarea, select";
+
+/**
+ * Przerysowanie karty bez gubienia miejsca pisania: zapis jednego pola (np. PW) przerysowuje całą
+ * kartę, a użytkownik zwykle jest już w następnym polu. Zapamiętujemy aktywne pole (kolejność
+ * wśród pól karty), wpisany w nim tekst i zaznaczenie, a po narysowaniu przywracamy je.
+ */
+export function keepFocus(el: HTMLElement, draw: () => void) {
+	const active = el.ownerDocument.activeElement;
+	const fields = Array.from(el.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(FOCUSABLE));
+	const index = active ? fields.indexOf(active as HTMLInputElement) : -1;
+	const old = index === -1 ? null : fields[index];
+	draw();
+	if (!old) return;
+	const next = el.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(FOCUSABLE)[index];
+	if (!next || next.tagName !== old.tagName || next.type !== old.type || next.className !== old.className) return;
+	next.focus({ preventScroll: true });
+	if (next.type === "checkbox" || next instanceof HTMLSelectElement) return;
+	if (next.value !== old.value) {
+		// Tekst wpisany, ale jeszcze niezapisany: wraca do pola, a wyjście z pola go zapisuje
+		// (przeglądarka nie zgłasza „change” dla wartości ustawionej z kodu)
+		next.value = old.value;
+		next.addEventListener("blur", () => next.dispatchEvent(new Event("change", { bubbles: true })), { once: true });
+		next.dispatchEvent(new Event("input", { bubbles: true }));
+	}
+	try {
+		const o = old as HTMLInputElement;
+		(next as HTMLInputElement).setSelectionRange(o.selectionStart, o.selectionEnd);
+	} catch {
+		// pola liczbowe nie mają zaznaczenia
+	}
+}
+
 export interface SheetOptions {
 	plugin: CharacterSheetPlugin;
 	component: Component; // właściciel zdarzeń — po jego unload wszystko się sprząta
@@ -157,17 +206,9 @@ export class SheetCtx {
 			before = JSON.parse(JSON.stringify(d));
 			return fn(d);
 		});
-		const notice = new Notice(
-			createFragment((f) => {
-				f.appendText(`${message} `);
-				const btn = f.createEl("button", { text: "Undo", cls: "cs-btn cs-btn-small" });
-				btn.addEventListener("click", () => {
-					if (before) void this.plugin.store.updateData(this.file, () => before!);
-					notice.hide();
-				});
-			}),
-			8000
-		);
+		noticeWithUndo(message, () => {
+			if (before) void this.plugin.store.updateData(this.file, () => before!);
+		});
 	}
 
 	/** Przycisk „⋯” z menu akcji (także pod prawym przyciskiem myszy na całym wierszu). */
@@ -235,8 +276,12 @@ export class SheetCtx {
 		input.value = value === undefined ? "" : String(value);
 		if (opts.width) input.style.width = opts.width;
 		this.on(input, "change", () => {
-			const n = parseInt(input.value, 10);
-			onSave(Number.isNaN(n) ? undefined : opts.max !== undefined ? Math.min(opts.max, Math.max(opts.min ?? n, n)) : n);
+			let n = parseInt(input.value, 10);
+			if (Number.isNaN(n)) return void onSave(undefined);
+			if (opts.min !== undefined) n = Math.max(opts.min, n);
+			if (opts.max !== undefined) n = Math.min(opts.max, n);
+			if (String(n) !== input.value) input.value = String(n);
+			onSave(n);
 		});
 		return input;
 	}
@@ -244,13 +289,21 @@ export class SheetCtx {
 	/** Rząd checkboxów (sloty, użycia, rzuty przeciw śmierci…): zaznaczone = `used`. */
 	checkboxes(parent: HTMLElement, max: number, used: number, onSave: (n: number) => void, title = "") {
 		const wrap = parent.createSpan({ cls: "cs-checks" });
+		const boxes: HTMLInputElement[] = [];
+		let now = used;
 		for (let i = 0; i < max; i++) {
 			const cb = wrap.createEl("input", { cls: "cs-check" });
 			cb.type = "checkbox";
 			cb.checked = i < used;
 			if (title) cb.setAttr("aria-label", `${title} ${i + 1}`);
-			// Klik zaznacza do tej kratki włącznie albo odznacza od niej (jak ołówkiem na papierze)
-			this.on(cb, "change", () => onSave(i < used ? i : i + 1));
+			boxes.push(cb);
+			// Klik zaznacza do tej kratki włącznie albo odznacza od niej (jak ołówkiem na papierze).
+			// Kratki zmieniają się od razu — zapis do pliku i przerysowanie karty przychodzą chwilę później.
+			this.on(cb, "change", () => {
+				now = i < now ? i : i + 1;
+				boxes.forEach((b, k) => (b.checked = k < now));
+				onSave(now);
+			});
 		}
 		return wrap;
 	}

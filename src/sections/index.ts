@@ -7,7 +7,7 @@ import { customAll, customOne, features, feats, notes, personality, proficiencie
 import { EDITORS } from "./edit";
 import type { SectionDef } from "./types";
 
-export { HOVER_SOURCE, SheetCtx } from "./context";
+export { HOVER_SOURCE, SheetCtx, keepFocus, noticeWithUndo } from "./context";
 export type { SheetOptions } from "./context";
 export { EVENT_ROLL_MODE } from "./core";
 

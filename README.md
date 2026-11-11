@@ -23,10 +23,10 @@ Requires Obsidian 1.7.2 or newer. Works on desktop and mobile.
 ## 2. Quick start
 
 1. **Get free spells and items:** command palette (`Ctrl/Cmd + P`) → **Import compendium content** → source **Open5e** → **Load list** (the SRD is already selected) → **Import**.
-2. **Create a character:** command **New character** (or the **+ New character** button in the empty character panel) → enter a name, class and level → a note with a blank sheet is created.
-3. **See the sheet:** move the cursor out of the code block (or switch to reading view) — the text turns into a sheet.
-4. **Fill in the data:** click **Edit** in the sheet header (or **Edit character** on an empty sheet), fill in ability scores, AC, HP, attacks and features, and click **Save**. Add spells and items with **+ Add spell** and **+ Add item**.
-5. **Play:** type in HP, tick off slots and features, click **Short rest / Long rest**, and **To combat** when a fight starts.
+2. **Create a character:** command **New character** (or the **+ New character** button in the empty character panel) → enter a name, class and level → a note is created with the sheet at the top (a short `cs` block) and the character data at the bottom under **Data**.
+3. **See the sheet:** it is shown right away; the YAML under **Data** only needs touching if you want to edit it by hand.
+4. **Fill in the data:** open the **⋯** menu in the sheet header and choose **Edit character** (or click **Edit character** on an empty sheet), fill in ability scores, AC, HP, attacks and features, and click **Save**. Add spells and items with **+ Add spell** and **+ Add item**.
+5. **Play:** type in HP, tick off slots and features, use **Short rest / Long rest** and **Add to combat** from the **⋯** menu in the sheet header.
 
 ---
 
@@ -171,7 +171,7 @@ Modifiers, proficiency bonus, saving throws, skills, passive Perception, spell s
 
 ### 4.4. Rests
 
-Buttons in the sheet header, or the commands **Short rest / Long rest (current character)**.
+The **⋯** menu in the sheet header, or the commands **Short rest / Long rest (current character)**. A long rest shows an **Undo** button for a few seconds.
 
 A **short rest** opens a window: enter how many Hit Dice you spend and how many HP you regained (you roll at the table). The plugin ticks off the dice and adds the HP.
 
@@ -265,7 +265,7 @@ Filters: `spells: { prepared_only: true }`, `inventory: { equipped_only: true }`
 Open the **initiative tracker** with the **swords** icon in the left ribbon (or the **Open initiative tracker** command).
 
 1. **Add participants:**
-   - **Add character** — pick a character note (or use the **To combat** button on a sheet),
+   - **Add character** — pick a character note (or use **Add to combat** in the sheet's **⋯** menu),
    - **Add party** — all characters with `party: true`,
    - **Add monster from compendium** — the form fills itself in (name, initiative bonus, HP, AC),
    - **Add monsters** — manually: name, count, initiative bonus, HP (a number or e.g. `2d6` — each monster gets its own roll).

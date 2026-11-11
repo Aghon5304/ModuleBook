@@ -180,15 +180,15 @@ export function renderCheatSheet(parent: HTMLElement) {
 	}
 	const vars = VARIABLES.filter((v) => !v.name.startsWith("skill.") && !/^(mod|save)\.(dex|con|int|wis|cha)$/.test(v.name) && !/^(dex|con|int|wis|cha)$/.test(v.name));
 	const list = d.createDiv({ cls: "cs-settings-info" });
-	list.createEl("strong", { text: "Zmienne: " });
+	list.createEl("strong", { text: "Variables: " });
 	list.appendText(
 		[
 			...vars.map((v) => (v.name === "mod.str" ? "mod.str … mod.cha" : v.name === "save.str" ? "save.str … save.cha" : v.name === "str" ? "str … cha" : v.name)),
-			"skill.<klucz> (np. skill.perception)",
+			"skill.<key> (e.g. skill.perception)",
 			"custom.<id>",
 		].join(", ")
 	);
 	list.createEl("br");
-	list.createEl("strong", { text: "Funkcje: " });
+	list.createEl("strong", { text: "Functions: " });
 	list.appendText(FUNCTIONS.map((f) => f.desc).join("; "));
 }

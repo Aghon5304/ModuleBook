@@ -40,18 +40,14 @@ export const header: SectionDef = {
 			c.on(modeBtn, "click", () => c.plugin.cycleRollMode());
 			c.o.component.registerEvent(c.app.workspace.on(EVENT_ROLL_MODE as "quit", update));
 		}
-		const short = actions.createEl("button", { text: "Short rest", cls: "cs-btn" });
-		short.setAttr("title", "Spend Hit Dice, recharge features with recharge: short");
-		c.on(short, "click", () => c.plugin.shortRest(c.file));
-		const long = actions.createEl("button", { text: "Long rest", cls: "cs-btn" });
-		long.setAttr("title", "Full HP, spell slots, feature uses, half of your Hit Dice");
-		c.on(long, "click", () => c.plugin.longRest(c.file));
-		const editBtn = actions.createEl("button", { text: "Edit", cls: "cs-btn" });
-		editBtn.setAttr("title", "Edit the character without touching YAML");
-		c.on(editBtn, "click", () => c.edit());
-		const fight = actions.createEl("button", { text: "To combat", cls: "cs-btn" });
-		fight.setAttr("title", "Add this character to the initiative tracker");
-		c.on(fight, "click", () => c.plugin.encounter.addCharacter(c.file));
+		// Jedno menu „⋯” zamiast rzędu przycisków — karta ma wyglądać jak kartka, nie jak pasek narzędzi
+		const menu = c.rowMenu(actions, [
+			{ title: "Edit character", icon: "pencil", run: () => c.edit() },
+			{ title: "Short rest", icon: "coffee", run: () => c.plugin.shortRest(c.file) },
+			{ title: "Long rest", icon: "moon", run: () => c.plugin.longRest(c.file) },
+			{ title: "Add to combat", icon: "swords", run: () => c.plugin.encounter.addCharacter(c.file) },
+		]);
+		menu.setAttr("aria-label", "Character actions: edit, rest, combat");
 	},
 	compact(el, c) {
 		if (c.o.showTitle) el.createSpan({ text: c.name, cls: "cs-strong" });

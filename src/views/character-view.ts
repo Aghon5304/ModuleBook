@@ -1,6 +1,7 @@
 import { Component, ItemView, TFile, WorkspaceLeaf, setIcon } from "obsidian";
 import type CharacterSheetPlugin from "../../main";
-import { renderSheet } from "../sections";
+import { keepFocus, renderSheet } from "../sections";
+import type { LoadedCharacter } from "../store";
 import { resolveView } from "../view-config";
 
 export const VIEW_CHARACTER = "dnd-character-sheet-view";
@@ -62,7 +63,7 @@ export class CharacterView extends ItemView {
 	async refresh() {
 		const token = ++this.renderToken;
 		const file = await this.pickFile();
-		let loaded = null;
+		let loaded: LoadedCharacter | null = null;
 		let error: string | null = null;
 		if (file) {
 			try {
@@ -74,6 +75,12 @@ export class CharacterView extends ItemView {
 		if (token !== this.renderToken) return; // w międzyczasie zaczęło się nowsze odświeżanie
 
 		this.file = file;
+		keepFocus(this.contentEl, () => this.draw(file, loaded, error));
+		// Odśwież tytuł zakładki
+		(this.leaf as unknown as { updateHeader?: () => void }).updateHeader?.();
+	}
+
+	private draw(file: TFile | null, loaded: LoadedCharacter | null, error: string | null) {
 		if (this.inner) this.removeChild(this.inner);
 		this.inner = this.addChild(new Component());
 		const el = this.contentEl;
@@ -113,7 +120,5 @@ export class CharacterView extends ItemView {
 				true
 			);
 		}
-		// Odśwież tytuł zakładki
-		(this.leaf as unknown as { updateHeader?: () => void }).updateHeader?.();
 	}
 }

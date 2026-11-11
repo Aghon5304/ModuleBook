@@ -5,6 +5,32 @@ import type { MonsterInput } from "./encounter";
 import { fmt } from "./rules";
 import type { ShortRestInput } from "./types";
 
+/** Pytanie tak/nie w oknie Obsidiana (zamiast systemowego confirm()). */
+export class ConfirmModal extends Modal {
+	constructor(app: App, private question: string, private confirmText: string, private onConfirm: () => unknown) {
+		super(app);
+	}
+
+	onOpen() {
+		this.setTitle(this.question);
+		new Setting(this.contentEl)
+			.addButton((b) => b.setButtonText("Cancel").onClick(() => this.close()))
+			.addButton((b) =>
+				b
+					.setButtonText(this.confirmText)
+					.setWarning()
+					.onClick(() => {
+						this.close();
+						void this.onConfirm();
+					})
+			);
+	}
+
+	onClose() {
+		this.contentEl.empty();
+	}
+}
+
 /** Wybór notatki z kartą postaci. */
 export class CharacterSuggestModal extends FuzzySuggestModal<TFile> {
 	constructor(app: App, private files: TFile[], private onChoose: (file: TFile) => void) {

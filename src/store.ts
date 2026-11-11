@@ -51,13 +51,49 @@ export class CharacterStore {
 		return { file, data: parseCharacter(block.source), state: this.getState(file) };
 	}
 
+	/* ---------- indeks notatek z kartą ---------- */
+
+	/** Ścieżki notatek z blokiem character. Budowany raz (przy pierwszym użyciu), potem aktualizowany ze zdarzeń. */
+	private known: Set<string> | null = null;
+	private building: Promise<Set<string>> | null = null;
+
+	private async buildIndex(): Promise<Set<string>> {
+		const set = new Set<string>();
+		for (const file of this.app.vault.getMarkdownFiles()) {
+			// Notatka bez żadnego bloku kodu (większość vaulta) nie wymaga czytania pliku
+			const cache = this.app.metadataCache.getFileCache(file);
+			if (cache && !cache.sections?.some((s) => s.type === "code")) continue;
+			if (await this.hasCharacter(file)) set.add(file.path);
+		}
+		this.known = set;
+		this.building = null;
+		return set;
+	}
+
+	/** Zmieniła się treść notatki (zdarzenie `changed` pamięci metadanych podaje ją od razu). */
+	noteChanged(path: string, text: string) {
+		if (!this.known) return;
+		if (this.findBlock(text)) this.known.add(path);
+		else this.known.delete(path);
+	}
+
+	noteDeleted(path: string) {
+		this.known?.delete(path);
+	}
+
+	noteRenamed(oldPath: string, newPath: string) {
+		if (this.known?.delete(oldPath)) this.known.add(newPath);
+	}
+
 	/** Wszystkie notatki z kartą postaci w vaulcie. */
 	async findCharacters(): Promise<TFile[]> {
+		const paths = this.known ?? (await (this.building ??= this.buildIndex()));
 		const out: TFile[] = [];
-		for (const file of this.app.vault.getMarkdownFiles()) {
-			if (await this.hasCharacter(file)) out.push(file);
+		for (const path of paths) {
+			const file = this.app.vault.getAbstractFileByPath(path);
+			if (file instanceof TFile) out.push(file);
 		}
-		return out.sort((a, b) => a.basename.localeCompare(b.basename, "pl"));
+		return out.sort((a, b) => a.basename.localeCompare(b.basename));
 	}
 
 	/**

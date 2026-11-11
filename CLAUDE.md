@@ -8,7 +8,7 @@ Własny plugin: modułowa karta postaci D&D 5e w notatkach Obsidiana + kompendiu
   - W 0.6.0 kod rzutów jeszcze istnieje za przełącznikiem `settings.sheet.rolls` (domyślnie wyłączony). Kierunek: usunąć go całkiem — zapytaj autora przed usunięciem.
 - **Karta ma pasować do notatek i być modułowa:** sekcje do wyboru, ukrywania i rozkładania po notatce, własne pola. Wygląd na zmiennych motywu Obsidiana, bez własnych czcionek i ciężkich ramek.
 - Karta ma zawierać m.in. ekwipunek, spellistę, cechy, umiejętności, atuty.
-- Autor sam aktualizuje notatki i kod, gdy zmieniają się założenia — przed większą zmianą sprawdź `docs/`.
+- Autor sam aktualizuje notatki i kod, gdy zmieniają się założenia — przed większą zmianą sprawdź `docs/` (folderu nie ma w repozytorium — zapytaj autora o notatki).
 
 ## Dane
 
@@ -57,4 +57,4 @@ Nowa sekcja karty: dodaj `SectionDef` (`render`, opcjonalnie `compact`, `cell`, 
 - Testy: `npm test` (folder `test/`). Konwersję 5etools sprawdzisz na prawdziwych danych: `FIVETOOLS_ZIP=<zip z data/> npx tsx test/fivetools.test.ts`.
 - Biblioteka 5etools: domyślnie pole adresu jest puste (użytkownik sam wskazuje dane). Nieprzetestowane w Obsidianie: okno biblioteki, wybór pliku ZIP (ścieżka przez `webUtils`), pobieranie z adresu online (strona może zwracać 403).
 
-Szczegóły: `docs/03-plugin-karta-postaci.md` (historia wersji, architektura), `docs/04-plan-integracja-5etools.md` (źródła i import), `docs/05-plan-modularna-karta.md` (modułowa karta).
+Szczegóły (poza repozytorium): `docs/03-plugin-karta-postaci.md` (historia wersji, architektura), `docs/04-plan-integracja-5etools.md` (źródła i import), `docs/05-plan-modularna-karta.md` (modułowa karta).

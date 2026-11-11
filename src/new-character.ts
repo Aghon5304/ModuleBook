@@ -66,6 +66,8 @@ export interface NewCharacter {
 	name: string;
 	className?: string;
 	level?: number;
+	/** Blok tylko z danymi (`sheet: { show: [] }`) — kartę pokazuje wtedy blok ```cs wyżej w notatce. */
+	dataOnly?: boolean;
 }
 
 /** Treść bloku ```character dla nowej postaci (bez znaczników bloku). */
@@ -100,5 +102,6 @@ export function blankCharacterYaml(c: NewCharacter): string {
 		if (info.caster === "pact") lines.push("  recharge: short");
 		lines.push("spells: []");
 	}
+	if (c.dataOnly) lines.push("sheet: { show: [] }");
 	return lines.join("\n") + "\n";
 }
