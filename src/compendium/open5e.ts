@@ -1,22 +1,33 @@
 import {
+	BackgroundInfo,
+	ClassInfo,
+	CompendiumEntry,
+	EntryKind,
+	FeatInfo,
 	FetchOptions,
 	FetchResult,
 	Io,
 	ItemInfo,
+	LevelFeature,
 	MaterialType,
 	MonsterInfo,
 	NamedText,
 	Provider,
 	SourceInfo,
+	SpeciesInfo,
 	SpellInfo,
 	arr,
+	backgroundEntry,
+	classEntry,
 	crToString,
+	featEntry,
 	firstDice,
 	isObj,
 	itemEntry,
 	monsterEntry,
 	nameOf,
 	num,
+	speciesEntry,
 	spellEntry,
 	str,
 } from "./common";
@@ -156,6 +167,220 @@ export function open5eMonster(r: Record<string, unknown>): MonsterInfo {
 		reactions: byType.REACTION,
 		legendary: byType.LEGENDARY_ACTION,
 	};
+}
+
+/* ---------------- opcje postaci ---------------- */
+
+type Row = Record<string, unknown>;
+
+/** Lista cech/korzyści ({ name, desc }) jako akapity „***Nazwa.*** opis” (opis z własnym pogrubieniem zostaje bez zmian). */
+function namedParagraphs(list: unknown, skip: (r: Row) => boolean = () => false): string {
+	return arr(list)
+		.filter(isObj)
+		.filter((t) => !skip(t))
+		.map((t) => {
+			const name = str(t.name);
+			const desc = str(t.desc) ?? "";
+			return !name || /^\s*\*\*/.test(desc) ? desc : `***${name}.*** ${desc}`;
+		})
+		.filter(Boolean)
+		.join("\n\n");
+}
+
+const benefit = (r: Row, type: string) => arr(r.benefits).filter(isObj).find((b) => b.type === type);
+const benefitText = (r: Row, type: string) => {
+	const b = benefit(r, type);
+	return b ? str(b.desc) : undefined;
+};
+/** "srd_halfling" → "Halfling" (nazwa rasy bazowej z klucza, gdy API podaje tylko klucz). */
+const nameFromKey = (k: string) =>
+	k.replace(/^[^_]*_/, "").split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+
+export function open5eBackground(r: Row): BackgroundInfo {
+	const skills = benefitText(r, "skill_proficiency");
+	return {
+		name: str(r.name) ?? "?",
+		abilities: benefitText(r, "ability_score"),
+		feat: benefitText(r, "feat"),
+		skills: skills ? skills.split(/,\s*|\s+and\s+/).map((s) => s.trim()).filter(Boolean) : undefined,
+		tools: benefitText(r, "tool_proficiency"),
+		languages: benefitText(r, "language"),
+		equipment: benefitText(r, "equipment"),
+		desc: [str(r.desc), namedParagraphs(r.benefits, (b) => ["ability_score", "feat", "skill_proficiency", "tool_proficiency", "language", "equipment"].includes(String(b.type)))]
+			.filter(Boolean)
+			.join("\n\n"),
+	};
+}
+
+export function open5eSpecies(r: Row): SpeciesInfo {
+	const trait = (type: string) => arr(r.traits).filter(isObj).find((t) => t.type === type);
+	const of = r.subspecies_of;
+	const parent = isObj(of) ? str(of.name) : str(of) ? nameFromKey(of as string) : undefined;
+	return {
+		name: str(r.name) ?? "?",
+		parent,
+		size: str(trait("SIZE")?.desc),
+		speed: str(trait("SPEED")?.desc),
+		desc: [str(r.desc), namedParagraphs(r.traits, (t) => t.type === "SIZE" || t.type === "SPEED")].filter(Boolean).join("\n\n"),
+	};
+}
+
+export function open5eFeat(r: Row): FeatInfo {
+	const benefits = arr(r.benefits).filter(isObj).map((b) => str(b.desc)).filter((x): x is string => !!x);
+	const type = str(r.type);
+	return {
+		name: str(r.name) ?? "?",
+		category: type ? type.charAt(0).toUpperCase() + type.slice(1).toLowerCase().replace(/_/g, " ") : undefined,
+		prerequisite: str(r.prerequisite),
+		repeatable: false,
+		desc: [str(r.desc), benefits.map((b) => `- ${b}`).join("\n")].filter(Boolean).join("\n\n"),
+	};
+}
+
+/** Cechy klasy: jedna cecha może mieć kilka poziomów (np. ASI) — bierzemy najniższy. */
+function classFeatures(r: Row): LevelFeature[] {
+	return arr(r.features)
+		.filter(isObj)
+		.filter((f) => f.feature_type === "CLASS_LEVEL_FEATURE")
+		.map((f) => ({
+			level: Math.min(...arr(f.gained_at).filter(isObj).map((g) => num(g.level) ?? 1), 20),
+			name: str(f.name) ?? "?",
+			desc: str(f.desc) ?? "",
+		}));
+}
+
+/** Tabela klasy z kolumn `data_for_class_table` (premia z biegłości, sloty, liczniki). */
+function open5eClassTable(r: Row): string | undefined {
+	const feats = arr(r.features).filter(isObj);
+	const byLevel = new Map<number, string[]>();
+	for (const f of feats.filter((x) => x.feature_type === "CLASS_LEVEL_FEATURE"))
+		for (const g of arr(f.gained_at).filter(isObj)) {
+			const l = num(g.level) ?? 1;
+			byLevel.set(l, [...(byLevel.get(l) ?? []), str(f.name) ?? "?"]);
+		}
+	const cols = feats
+		.filter((f) => arr(f.data_for_class_table).length && f.feature_type !== "PROFICIENCY_BONUS")
+		.map((f) => {
+			const cells = new Map(arr(f.data_for_class_table).filter(isObj).map((d) => [num(d.level) ?? 0, str(d.column_value) ?? String(d.column_value ?? "—")]));
+			return { label: str(f.name) ?? "", cells };
+		});
+	if (!byLevel.size && !cols.length) return undefined;
+	const head = ["Level", "Proficiency Bonus", "Features", ...cols.map((c) => c.label)];
+	const lines = [`| ${head.join(" | ")} |`, `|${" --- |".repeat(head.length)}`];
+	for (let l = 1; l <= 20; l++) {
+		const cells = [String(l), `+${Math.ceil(l / 4) + 1}`, (byLevel.get(l) ?? []).join(", ") || "—", ...cols.map((c) => c.cells.get(l) ?? "—")];
+		lines.push(`| ${cells.map((x) => x.replace(/\|/g, "\\|")).join(" | ")} |`);
+	}
+	return lines.join("\n");
+}
+
+/** `subclasses` — podklasy tej klasy (wpisy klas z `subclass_of`). */
+export function open5eClass(r: Row, subclasses: Row[] = []): ClassInfo {
+	const hp = isObj(r.hit_points) ? r.hit_points : {};
+	const hd = str(r.hit_dice) ?? str(hp.hit_dice);
+	const feature = (type: string) => arr(r.features).filter(isObj).find((f) => f.feature_type === type);
+	return {
+		name: str(r.name) ?? "?",
+		hitDie: hd ? hd.toLowerCase() : undefined,
+		primaryAbility: arr(r.primary_abilities).map(nameOf).filter(Boolean).join(", ") || undefined,
+		saves: arr(r.saving_throws).map(nameOf).filter((x): x is string => !!x),
+		equipment: str(feature("STARTING_EQUIPMENT")?.desc),
+		desc: [str(r.desc), str(feature("PROFICIENCIES")?.desc)].filter(Boolean).join("\n\n") || undefined,
+		table: open5eClassTable(r),
+		features: classFeatures(r),
+		subclasses: subclasses
+			.map((s) => ({ name: str(s.name) ?? "?", sourceName: docInfo(s).name, desc: str(s.desc), features: classFeatures(s) }))
+			.sort((a, b) => a.name.localeCompare(b.name)),
+	};
+}
+
+/* ---------------- wyszukiwanie pojedynczych wpisów ---------------- */
+
+export const OPEN5E_ENDPOINTS: Record<EntryKind, string> = {
+	spell: "spells", item: "items", monster: "creatures", background: "backgrounds", species: "species", feat: "feats", class: "classes",
+};
+
+export interface Open5eHit {
+	kind: EntryKind;
+	name: string;
+	source: string;
+	sourceName: string;
+	detail: string;
+	raw: Row;
+}
+
+/** Klasy (z podklasami) — API nie filtruje ich po nazwie, więc pobieramy całą listę raz na sesję. */
+const classCache = new Map<string, Row[]>();
+
+async function allClasses(io: Io, base: string): Promise<Row[]> {
+	if (!classCache.has(base)) classCache.set(base, await allPages(io, `${base}/v2/classes/?format=json&limit=200`));
+	return classCache.get(base)!;
+}
+
+function hitDetail(kind: EntryKind, r: Row): string {
+	if (kind === "spell") return [num(r.level) === 0 ? "Cantrip" : `Level ${r.level}`, nameOf(r.school)].filter(Boolean).join(" · ");
+	if (kind === "monster") return [r.challenge_rating_text ? `CR ${r.challenge_rating_text}` : "", nameOf(r.type) ?? ""].filter(Boolean).join(" · ");
+	if (kind === "item") return [nameOf(r.category), nameOf(r.rarity)].filter(Boolean).join(" · ");
+	if (kind === "species") return r.is_subspecies ? "subspecies" : "";
+	if (kind === "feat") return [str(r.type), str(r.prerequisite)].filter(Boolean).join(" · ");
+	if (kind === "class") return str(r.hit_dice) ?? "";
+	return "";
+}
+
+/** Szuka wpisów po fragmencie nazwy (zapytanie tylko po akcji użytkownika). */
+export async function open5eSearch(io: Io, url: string, kind: EntryKind, query: string): Promise<Open5eHit[]> {
+	const base = trimBase(url);
+	const q = query.trim();
+	let rows: Row[];
+	if (kind === "class") {
+		const all = await allClasses(io, base);
+		rows = all.filter((c) => !c.subclass_of && (str(c.name) ?? "").toLowerCase().includes(q.toLowerCase()));
+	} else {
+		const page = await io.getJson(`${base}/v2/${OPEN5E_ENDPOINTS[kind]}/?format=json&limit=100${q ? `&name__icontains=${encodeURIComponent(q)}` : ""}`);
+		rows = arr(isObj(page) ? page.results : undefined).filter(isObj);
+	}
+	return rows
+		.map((r) => {
+			const d = docInfo(r);
+			return { kind, name: str(r.name) ?? "?", source: d.key, sourceName: d.name, detail: hitDetail(kind, r), raw: r };
+		})
+		.sort((a, b) => a.name.localeCompare(b.name) || a.sourceName.localeCompare(b.sourceName));
+}
+
+/** Notatka z wyniku wyszukiwania. Podklasy: z tego samego dokumentu albo (`allSubclasses`) z każdego. */
+export async function open5eEntry(
+	io: Io,
+	url: string,
+	hit: Open5eHit,
+	opts: { images: boolean; statblocks: boolean; allSubclasses: boolean }
+): Promise<CompendiumEntry> {
+	const base = trimBase(url);
+	const r = hit.raw;
+	const { key, name } = docInfo(r);
+	const img = opts.images ? open5eImage(r, base) : undefined;
+	const images = img ? [img] : [];
+	switch (hit.kind) {
+		case "spell":
+			return spellEntry({ ...open5eSpell(r), images }, key, name);
+		case "item":
+			return itemEntry({ ...open5eItem(r), images }, key, name);
+		case "monster":
+			return monsterEntry({ ...open5eMonster(r), images }, key, name, opts.statblocks);
+		case "background":
+			return backgroundEntry(open5eBackground(r), key, name);
+		case "species":
+			return speciesEntry(open5eSpecies(r), key, name);
+		case "feat":
+			return featEntry(open5eFeat(r), key, name);
+		case "class": {
+			const subs = (await allClasses(io, base)).filter((c) => {
+				const of = c.subclass_of;
+				const parent = isObj(of) ? str(of.key) : str(of);
+				return parent === str(r.key) && (opts.allSubclasses || docInfo(c).key === key);
+			});
+			return classEntry(open5eClass(r, subs), key, name);
+		}
+	}
 }
 
 export function createOpen5e(io: Io): Provider {

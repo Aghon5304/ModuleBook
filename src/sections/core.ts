@@ -18,6 +18,18 @@ const line = (el: HTMLElement, parts: (string | undefined | false)[]) => el.crea
 const subtitle = (c: SheetCtx) =>
 	[c.data.race, c.data.class && `${c.data.class} ${c.data.level ?? 1}`, c.data.background, c.data.alignment, c.data.xp !== undefined ? `${c.data.xp} XP` : undefined].filter(Boolean).join(" · ");
 
+/** Podtytuł z linkami do notatek kompendium (rasa, klasa, pochodzenie), gdy takie notatki są. */
+const subtitleLinks = (c: SheetCtx) =>
+	[
+		c.data.race && c.linkName(c.data.race, "species").text,
+		c.data.class && `${c.linkName(c.data.class, "class").text} ${c.data.level ?? 1}`,
+		c.data.background && c.linkName(c.data.background, "background").text,
+		c.data.alignment,
+		c.data.xp !== undefined ? `${c.data.xp} XP` : undefined,
+	]
+		.filter(Boolean)
+		.join(" · ");
+
 export const header: SectionDef = {
 	id: "header",
 	label: "Header",
@@ -26,8 +38,7 @@ export const header: SectionDef = {
 		const head = el.createDiv({ cls: "cs-header" });
 		const titles = head.createDiv({ cls: "cs-titles" });
 		if (c.o.showTitle) titles.createDiv({ text: c.name, cls: "cs-name" });
-		const sub = subtitle(c);
-		if (sub) titles.createDiv({ text: sub, cls: "cs-subtitle" });
+		if (subtitle(c)) c.markdown(subtitleLinks(c), titles.createDiv({ cls: "cs-subtitle cs-inline-md" }));
 		const actions = head.createDiv({ cls: "cs-actions" });
 		if (c.rolls) {
 			const modeBtn = actions.createEl("button", { cls: "cs-btn" });
@@ -51,8 +62,10 @@ export const header: SectionDef = {
 	},
 	compact(el, c) {
 		if (c.o.showTitle) el.createSpan({ text: c.name, cls: "cs-strong" });
-		const sub = subtitle(c);
-		if (sub) el.createSpan({ text: `${c.o.showTitle ? " — " : ""}${sub}`, cls: "cs-subtitle" });
+		if (subtitle(c)) {
+			const sub = el.createSpan({ cls: "cs-subtitle cs-inline-md" });
+			c.markdown(`${c.o.showTitle ? "— " : ""}${subtitleLinks(c)}`, sub);
+		}
 	},
 	cell(el, c) {
 		el.setText([c.data.class && `${c.data.class} ${c.data.level ?? 1}`, c.data.race].filter(Boolean).join(", ") || "—");

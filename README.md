@@ -2,7 +2,8 @@
 
 A D&D 5e character sheet right inside your notes that works like a paper one: you write in HP, tick off spell slots and feature uses, and modifiers, DCs and skills calculate themselves. Plus:
 
-- a **compendium** of spells, items and monsters — from free sources (SRD), from your 5etools books, or your own homebrew,
+- a **compendium** of spells, items, monsters, backgrounds, species, feats and classes — from free sources (SRD), from your 5etools books, or your own homebrew; whole books at once or single entries,
+- a **spell browser** with filters (level, school, class — also your character's class, ritual, concentration, casting time, source…),
 - an **initiative tracker** for combat that shares HP with the character sheets,
 - a **side panel** with your character sheet and a **party table** for the GM.
 
@@ -32,7 +33,7 @@ Requires Obsidian 1.7.2 or newer. Works on desktop and mobile.
 
 ## 3. Compendium
 
-Every spell, item and monster is a separate note in the compendium folder (by default `Assets/5etools`, with subfolders `Spells`, `Items`, `Monsters`). The character sheet, editor suggestions and the initiative tracker use them automatically.
+Every spell, item, monster, background, species, feat and class is a separate note in the compendium folder (by default `Assets/5etools`, with subfolders `Spells`, `Items`, `Monsters`, `Backgrounds`, `Species`, `Feats`, `Classes`). The character sheet, editor suggestions, the spell browser and the initiative tracker use them automatically.
 
 ### 3.1. Free content (SRD)
 
@@ -75,11 +76,28 @@ Open it with the **library** icon in the left ribbon, the **5etools Library (cho
 - **Update my books** imports them again (your own notes stay),
 - the **trash** icon deletes a book's notes — except the ones you wrote something in.
 
-### 3.3. Your own JSON files
+### 3.3. Single entries — just the one spell, item or class you need
+
+Command **Import single entries** (or Settings → **Import single…**, or the download icon in the spell browser) — nothing is imported in bulk:
+
+1. **Source:** *5etools data* (the data you connected once in the 5etools Library — you don't have to import any books there) or *Open5e* (online, open content).
+2. **Type:** spells, items, monsters, **backgrounds**, **species (races)**, **feats** or **classes**.
+3. **Search** by name. With 5etools the list filters as you type (*Only my books*, *Hide older versions*, *2024 / 2014 rules*); with Open5e click **Search**.
+4. Click a name to **preview** the note, tick what you want and click **Import**. A ✓ next to a name means it's already in your compendium — importing again updates it and keeps your notes.
+
+What the new types contain:
+- **Background:** ability scores, feat, skill and tool proficiencies, equipment (frontmatter: `skills`, `feat`, `abilities`).
+- **Species:** size, speed, darkvision, traits. 5etools subraces become their own entries, e.g. *Elf (High)* (alias *High Elf*), with the race's traits included.
+- **Feat:** category (Origin, General, Fighting Style, Epic Boon), prerequisite, repeatable.
+- **Class:** hit die, saving throws, proficiencies, starting equipment, the class table (proficiency bonus, features, spell slots and other columns), features by level and subclasses with their features. By default only subclasses from the class's book and your books — switch on *Subclasses from all sources* to get every one.
+
+On the sheet, `race`, `class` and `background` link to these notes (hover to preview).
+
+### 3.4. Your own JSON files
 
 Single files (e.g. homebrew in the 5etools format or an Open5e export) can be imported with **Import compendium content** → source **JSON files**: enter vault paths or URLs, one per line. The format is detected automatically.
 
-### 3.4. Homebrew
+### 3.5. Homebrew
 
 Commands **Homebrew creator: spell / item / monster** (or the buttons in the settings):
 
@@ -87,7 +105,7 @@ Commands **Homebrew creator: spell / item / monster** (or the buttons in the set
 2. **Based on** fills the form from an existing entry — this is how you make your own version of a book spell or edit your homebrew.
 3. Save. The entry works on the character sheet and in the tracker just like imported ones.
 
-### 3.5. Your notes in the compendium
+### 3.6. Your notes in the compendium
 
 - Write anything under the **My notes** heading — updates never touch it. Just don't delete the `%% compendium:start %%` and `%% compendium:end %%` markers.
 - Add another name in `aliases` (e.g. `aliases: [Fireball, Kula ognia]`) and the sheet finds the spell by it too.
@@ -168,6 +186,13 @@ The sheet **doesn't roll dice** — you roll at the table and note the result on
 | Inventory | **Equipped** and **Attuned** checkboxes; the sheet sums up weight and attunements (max 3) |
 
 Modifiers, proficiency bonus, saving throws, skills, passive Perception, spell save DC and spell attack calculate themselves.
+
+**Spell browser.** **Browse spells** under the spell list (or the command **Spell browser**) opens a side panel with every spell in your compendium:
+- search by name — tick **text** to search the descriptions too,
+- **Filters:** level, class (*Character: Cleric* uses your character's class, multiclass too), school, casting time, ritual, concentration, material component, source, *on the list / not on the list*, and **Only levels I can cast** (from your spell slots),
+- click a spell to unfold its description, **+** adds it to the character's spell list, the page icon opens the note.
+
+The character is the pinned one or the one in the open note — or pick another from the list at the top.
 
 ### 4.4. Rests
 
@@ -254,7 +279,7 @@ show: [hp, spells]
 ```
 ````
 
-Filters: `spells: { prepared_only: true }`, `inventory: { equipped_only: true }`, `skills: [religion, insight]`. You can define your own section presets in the settings (e.g. `fight: hp, combat, attacks`) and use them as `show: fight`.
+Filters: `spells: { prepared_only: true }`, `inventory: { equipped_only: true }`, `skills: [religion, insight]`. You can define your own section presets in the settings (e.g. *fight* with HP, Combat and Attacks ticked) and use them as `show: fight`.
 
 **Sections:** `header`, `combat`, `hp`, `ac`, `passive`, `conditions`, `abilities`, `saves`, `skills`, `attacks`, `spellcasting`, `spells`, `inventory`, `coins`, `features`, `feats`, `proficiencies`, `personality`, `notes`, `custom`, `custom.<id>`.
 
@@ -295,10 +320,10 @@ Open the **initiative tracker** with the **swords** icon in the left ribbon (or 
 
 **Settings → D&D Character Sheet:**
 
-- **Character sheet:** default sections, section presets, full/compact layout, hiding sheet state in note properties, optionally **roll dice on click** (off by default — a "paper" sheet).
-- **Compendium:** importing content, the 5etools Library (and whether its icon shows in the left ribbon), the homebrew creator, default homebrew source, compendium folder, linking entries from the sheet, what to do with existing notes, images, statblocks, how many entries the compendium has.
+- **Character sheet:** default sections and section presets (tick the sections, arrows change the order), full/compact layout, hiding sheet state in note properties, optionally **roll dice on click** (off by default — a "paper" sheet).
+- **Compendium:** importing content, importing single entries, the 5etools Library (and whether its icon shows in the left ribbon), the homebrew creator, default homebrew source, compendium folder, linking entries from the sheet, what to do with existing notes, images, statblocks, how many entries the compendium has.
 
-The plugin only goes online when you click **Load list**, **Import** or **Connect**.
+The plugin only goes online when you click **Load list**, **Search**, **Preview**, **Import** or **Connect**.
 
 ---
 

@@ -1,5 +1,6 @@
 import {
 	CompendiumEntry,
+	EntryKind,
 	FetchResult,
 	Io,
 	ItemInfo,
@@ -50,6 +51,18 @@ const FLUFF_KEYS: Record<string, MaterialType> = { spellFluff: "spell", itemFluf
 /** Obrazy znalezione w treści (wpisy typu "image") podczas jednej konwersji. */
 let imageSink: { images: string[]; base?: string } | null = null;
 
+/** Zbiera obrazy z wpisów typu "image" renderowanych w `fn` (konwertery z innych plików, np. fivetools-options.ts). */
+export function collectImages<T>(base: string | undefined, fn: () => T): { value: T; images: string[] } {
+	const prev = imageSink;
+	const sink = { images: [] as string[], base };
+	imageSink = sink;
+	try {
+		return { value: fn(), images: sink.images };
+	} finally {
+		imageSink = prev;
+	}
+}
+
 /** Ścieżka obrazu względem bazy: dla adresu URL kodujemy spacje i znaki specjalne, dla folderu w vaulcie — nie. */
 function imagePath(base: string | undefined, path: string): string | undefined {
 	return joinImage(base, base && /^https?:\/\//i.test(base) ? path.split("/").map(encodeURIComponent).join("/") : path);
@@ -67,7 +80,8 @@ const uniq = <T>(l: T[]) => [...new Set(l)];
 
 /* ---------------- konwersja tekstu ---------------- */
 
-const LINK_TAGS = new Set(["spell", "item", "creature"]);
+// Odnośniki do rodzajów, które da się zaimportować jako notatki
+const LINK_TAGS = new Set(["spell", "item", "creature", "feat", "background", "race", "class"]);
 const ABILITY_NAMES: Record<string, string> = {
 	str: "Strength", dex: "Dexterity", con: "Constitution", int: "Intelligence", wis: "Wisdom", cha: "Charisma",
 };
@@ -676,7 +690,7 @@ export interface Fluff {
 	images: string[];
 }
 
-export const fluffKey = (kind: MaterialType, name: string, source: string) => `${kind}|${name}|${source}`.toLowerCase();
+export const fluffKey = (kind: EntryKind, name: string, source: string) => `${kind}|${name}|${source}`.toLowerCase();
 
 /** Opis i obrazy z wpisu fluff (już po rozwiązaniu `_copy`). */
 export function buildFluff(f: Obj, imageBase?: string): Fluff {

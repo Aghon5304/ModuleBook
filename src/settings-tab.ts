@@ -1,9 +1,55 @@
-import { App, PluginSettingTab, Setting, normalizePath } from "obsidian";
+import { App, PluginSettingTab, Setting, normalizePath, setIcon } from "obsidian";
 import type CharacterSheetPlugin from "../main";
 import { HomebrewModal } from "./compendium/homebrew-modal";
 import { ImportModal } from "./compendium/import-modal";
 import { LibraryModal } from "./compendium/library-modal";
-import { SECTION_IDS, formatPresets, parsePresets, resolveView, toList } from "./view-config";
+import { SingleImportModal } from "./compendium/single-import-modal";
+import { ENTRY_KINDS, KIND_LABELS } from "./compendium/common";
+import { SECTION_IDS, SECTION_LABELS } from "./view-config";
+
+/**
+ * Lista sekcji do zaznaczania z kolejnością: zaznaczone u góry (w zapisanej kolejności, strzałki ją zmieniają),
+ * pod nimi niezaznaczone. Pozycje spoza listy sekcji (custom.<id>, nazwy zestawów) zostają, jeśli były zapisane.
+ */
+function sectionChecklist(el: HTMLElement, initial: string[], onChange: (list: string[]) => void | Promise<void>) {
+	let list = [...initial];
+	const draw = () => {
+		el.empty();
+		const rest = SECTION_IDS.filter((id) => !list.includes(id));
+		for (const id of [...list, ...rest]) {
+			const on = list.includes(id);
+			const row = el.createDiv({ cls: "cs-check-row" });
+			row.toggleClass("is-off", !on);
+			const label = row.createEl("label");
+			const cb = label.createEl("input", { attr: { type: "checkbox" } });
+			cb.checked = on;
+			label.appendText(` ${SECTION_LABELS[id] ?? (id.startsWith("custom.") ? `Custom field: ${id.slice(7)}` : `Preset: ${id}`)}`);
+			cb.addEventListener("change", () => {
+				list = cb.checked ? [...list, id] : list.filter((x) => x !== id);
+				draw();
+				void onChange(list);
+			});
+			if (!on) continue;
+			const i = list.indexOf(id);
+			const move = (d: number) => {
+				const j = i + d;
+				if (j < 0 || j >= list.length) return;
+				[list[i], list[j]] = [list[j], list[i]];
+				draw();
+				void onChange(list);
+			};
+			const up = row.createEl("button", { cls: "clickable-icon", attr: { "aria-label": "Move up" } });
+			setIcon(up, "chevron-up");
+			up.disabled = i === 0;
+			up.addEventListener("click", () => move(-1));
+			const down = row.createEl("button", { cls: "clickable-icon", attr: { "aria-label": "Move down" } });
+			setIcon(down, "chevron-down");
+			down.disabled = i === list.length - 1;
+			down.addEventListener("click", () => move(1));
+		}
+	};
+	draw();
+}
 
 export class CharacterSheetSettingTab extends PluginSettingTab {
 	constructor(app: App, private plugin: CharacterSheetPlugin) {
@@ -18,12 +64,17 @@ export class CharacterSheetSettingTab extends PluginSettingTab {
 
 		this.sheetSettings(el);
 
-		new Setting(el).setName("Compendium: spells, items, monsters").setHeading();
+		new Setting(el).setName("Compendium: spells, items, monsters, classes…").setHeading();
 
 		new Setting(el)
 			.setName("Import content")
 			.setDesc("Choose a source, enter its address, pick content and books, and the plugin saves them as notes.")
 			.addButton((b) => b.setButtonText("Import content…").setCta().onClick(() => new ImportModal(this.plugin).open()));
+
+		new Setting(el)
+			.setName("Import single entries")
+			.setDesc("Find one spell, item, monster, background, species, feat or class by name and import just that — from your 5etools data or from Open5e.")
+			.addButton((b) => b.setButtonText("Import single…").onClick(() => new SingleImportModal(this.plugin).open()));
 
 		const lib = c.library;
 		const imported = Object.keys(lib.imported);
@@ -66,7 +117,7 @@ export class CharacterSheetSettingTab extends PluginSettingTab {
 
 		new Setting(el)
 			.setName("Compendium folder")
-			.setDesc("Imported notes go here (subfolders Spells, Items, Monsters). The character sheet looks up spells and items in it.")
+			.setDesc("Imported notes go here (subfolders Spells, Items, Monsters, Backgrounds, Species, Feats, Classes). The character sheet looks up spells and items in it.")
 			.addText((t) =>
 				t.setPlaceholder("Assets/5etools").setValue(c.folder).onChange(async (v) => {
 					c.folder = normalizePath(v.trim() || "Assets/5etools");
@@ -122,7 +173,7 @@ export class CharacterSheetSettingTab extends PluginSettingTab {
 
 		new Setting(el)
 			.setName("Compendium contents")
-			.setDesc(`Spells: ${idx.count("spell")} · Items: ${idx.count("item")} · Monsters: ${idx.count("monster")}`)
+			.setDesc(ENTRY_KINDS.map((k) => `${KIND_LABELS[k]}: ${idx.count(k)}`).join(" · "))
 			.addExtraButton((b) =>
 				b.setIcon("refresh-cw").setTooltip("Rescan folder").onClick(() => {
 					idx.rebuild();
@@ -165,37 +216,60 @@ export class CharacterSheetSettingTab extends PluginSettingTab {
 		};
 		new Setting(el).setName("Character sheet").setHeading();
 
-		const sections = new Setting(el)
+		new Setting(el)
 			.setName("Default sections")
-			.setDesc(`Section order of the full sheet (a character block without sheet.show, and the side panel). Available: ${SECTION_IDS.join(", ")}, custom.<id> and preset names.`)
-			.addTextArea((t) => {
-				t.setValue(sh.defaultSections.join(", ")).onChange(async (v) => {
-					const list = toList(v);
-					const check = resolveView({ show: list }, [], sh.presets);
-					sections.descEl.toggleClass("cs-error-text", check.errors.length > 0);
-					if (check.errors.length) return;
-					sh.defaultSections = list;
-					await save();
-				});
-				t.inputEl.rows = 3;
-				t.inputEl.addClass("cs-import-urls");
-			});
+			.setDesc("Sections of the full sheet (a character block without sheet.show, and the side panel). Tick to show, use the arrows to change the order.")
+			.settingEl.addClass("cs-setting-stacked");
+		const defaults = el.createDiv({ cls: "cs-section-checklist" });
+		sectionChecklist(defaults, sh.defaultSections, async (list) => {
+			sh.defaultSections = list;
+			await save();
+		});
 
-		const presets = new Setting(el)
+		new Setting(el)
 			.setName("Section presets")
-			.setDesc("One preset per line: \"name: section, section\". Use them in show, e.g. show: fight. The \"party\" preset sets the default columns of the party table.")
-			.addTextArea((t) => {
-				t.setValue(formatPresets(sh.presets)).onChange(async (v) => {
-					const parsed = parsePresets(v);
-					const errors = Object.values(parsed).flatMap((ids) => resolveView({ show: ids }, [], {}).errors);
-					presets.descEl.toggleClass("cs-error-text", errors.length > 0);
-					if (errors.length) return;
-					sh.presets = parsed;
+			.setDesc("Named sets of sections. Use them in show, e.g. show: fight. The \"party\" preset sets the default columns of the party table.")
+			.settingEl.addClass("cs-setting-stacked");
+		const presetsEl = el.createDiv({ cls: "cs-presets" });
+		const drawPresets = (open?: string) => {
+			presetsEl.empty();
+			for (const name of Object.keys(sh.presets)) {
+				const det = presetsEl.createEl("details", { cls: "cs-preset" });
+				det.open = name === open;
+				const summary = det.createEl("summary");
+				const count = () => `${name} — ${sh.presets[name].map((id) => SECTION_LABELS[id] ?? id).join(", ") || "empty"}`;
+				summary.setText(count());
+				sectionChecklist(det.createDiv({ cls: "cs-section-checklist" }), sh.presets[name], async (list) => {
+					sh.presets[name] = list;
+					summary.setText(count());
 					await save();
 				});
-				t.inputEl.rows = 5;
-				t.inputEl.addClass("cs-import-urls");
-			});
+				new Setting(det).addButton((b) =>
+					b
+						.setButtonText(`Delete "${name}"`)
+						.setWarning()
+						.onClick(async () => {
+							delete sh.presets[name];
+							await save();
+							drawPresets();
+						})
+				);
+			}
+			// Nowy zestaw: tylko nazwa, sekcje zaznacza się potem na liście
+			let newName = "";
+			new Setting(presetsEl)
+				.setName("New preset")
+				.addText((t) => t.setPlaceholder("name, e.g. social").onChange((v) => (newName = v.trim().toLowerCase().replace(/\s+/g, "-"))))
+				.addButton((b) =>
+					b.setButtonText("Add").onClick(async () => {
+						if (!newName || sh.presets[newName] || SECTION_LABELS[newName]) return;
+						sh.presets[newName] = [];
+						await save();
+						drawPresets(newName);
+					})
+				);
+		};
+		drawPresets();
 
 		new Setting(el)
 			.setName("Default layout")

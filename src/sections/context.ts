@@ -6,6 +6,7 @@ import { LITERAL_OPEN, renderTemplate, templateNumber, templateVars } from "../t
 import type { TemplateVars } from "../template";
 import type { Ability, CharacterData, CharacterState, Spell } from "../types";
 import type { Layout, ViewFilters } from "../view-config";
+import type { EntryKind } from "../compendium/common";
 
 export const HOVER_SOURCE = "dnd-character-sheet";
 
@@ -173,6 +174,11 @@ export class SheetCtx {
 				});
 			}).open()
 		);
+		// Czary: także przeglądarka z filtrami (poziom, szkoła, klasa postaci…)
+		if (kind === "spell") {
+			const browse = el.createEl("button", { text: "Browse spells", cls: "cs-btn cs-add" });
+			this.on(browse, "click", () => void this.plugin.openSpellBrowser(this.file));
+		}
 		return btn;
 	}
 
@@ -344,7 +350,7 @@ export class SheetCtx {
 	/* ---------- kompendium ---------- */
 
 	/** Nazwa jako link do notatki kompendium (gdy nie jest już linkiem). */
-	linkName(name: string, kind: "spell" | "item"): { text: string; fm?: Record<string, unknown> } {
+	linkName(name: string, kind: EntryKind): { text: string; fm?: Record<string, unknown> } {
 		if (!this.plugin.settings.compendium.autoLink) return { text: name };
 		const hit = this.plugin.compendium.find(spellKey(name), kind);
 		if (!hit) return { text: name };

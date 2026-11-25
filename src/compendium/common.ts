@@ -3,7 +3,12 @@
  * Ten moduł NIE importuje „obsidian”, więc da się go testować w zwykłym Node.
  */
 
+/** Rodzaje importowane hurtowo (książkami/dokumentami). */
 export type MaterialType = "spell" | "item" | "monster";
+/** Opcje postaci — na razie tylko import pojedynczych wpisów. */
+export type OptionType = "background" | "species" | "feat" | "class";
+/** Każdy rodzaj notatki kompendium (pole `compendium` we frontmatterze). */
+export type EntryKind = MaterialType | OptionType;
 
 /** Znaczniki części generowanej w notatce kompendium (reszta należy do użytkownika). */
 export const GEN_START = "%% compendium:start — this part is replaced on update %%";
@@ -31,13 +36,24 @@ export function findGenerated(text: string): { start: number; bodyStart: number;
 export type ProviderId = "open5e" | "dnd5eapi" | "5etools";
 
 export const MATERIALS: MaterialType[] = ["spell", "item", "monster"];
-export const MATERIAL_LABELS: Record<MaterialType, string> = { spell: "Spells", item: "Items", monster: "Monsters" };
-export const MATERIAL_FOLDERS: Record<MaterialType, string> = { spell: "Spells", item: "Items", monster: "Monsters" };
-const MATERIAL_TAGS: Record<MaterialType, string> = { spell: "compendium/spell", item: "compendium/item", monster: "compendium/monster" };
+export const ENTRY_KINDS: EntryKind[] = ["spell", "item", "monster", "background", "species", "feat", "class"];
+export const isEntryKind = (v: unknown): v is EntryKind => typeof v === "string" && (ENTRY_KINDS as string[]).includes(v);
+export const KIND_LABELS: Record<EntryKind, string> = {
+	spell: "Spells", item: "Items", monster: "Monsters", background: "Backgrounds", species: "Species (races)", feat: "Feats", class: "Classes",
+};
+export const KIND_SINGULAR: Record<EntryKind, string> = {
+	spell: "spell", item: "item", monster: "monster", background: "background", species: "species", feat: "feat", class: "class",
+};
+export const KIND_FOLDERS: Record<EntryKind, string> = {
+	spell: "Spells", item: "Items", monster: "Monsters", background: "Backgrounds", species: "Species", feat: "Feats", class: "Classes",
+};
+export const MATERIAL_LABELS: Record<MaterialType, string> = { spell: KIND_LABELS.spell, item: KIND_LABELS.item, monster: KIND_LABELS.monster };
+export const MATERIAL_FOLDERS: Record<MaterialType, string> = { spell: KIND_FOLDERS.spell, item: KIND_FOLDERS.item, monster: KIND_FOLDERS.monster };
+const kindTag = (k: EntryKind) => `compendium/${k}`;
 
 /** Gotowy wpis do zapisania jako notatka. */
 export interface CompendiumEntry {
-	kind: MaterialType;
+	kind: EntryKind;
 	name: string;
 	source: string; // klucz źródła, np. "srd-2024", "XPHB"
 	sourceName: string;
@@ -166,6 +182,78 @@ export interface MonsterInfo {
 	images?: string[];
 }
 
+/** Cecha zdobywana na danym poziomie (klasy i podklasy). */
+export interface LevelFeature {
+	level: number;
+	name: string;
+	desc: string;
+}
+
+export interface BackgroundInfo {
+	name: string;
+	abilities?: string; // np. "Intelligence, Wisdom, Charisma" (zasady 2024)
+	feat?: string;
+	skills?: string[];
+	tools?: string;
+	languages?: string;
+	equipment?: string;
+	desc: string; // pełny tekst (w 5etools zawiera zwykle także listę biegłości)
+	lore?: string;
+	images?: string[];
+}
+
+export interface SpeciesInfo {
+	name: string;
+	parent?: string; // podrasa: nazwa rasy bazowej
+	size?: string;
+	speed?: string;
+	creatureType?: string;
+	abilities?: string;
+	darkvision?: number;
+	languages?: string;
+	desc: string;
+	lore?: string;
+	images?: string[];
+}
+
+export interface FeatInfo {
+	name: string;
+	category?: string; // Origin, General, Fighting Style, Epic Boon
+	prerequisite?: string;
+	abilities?: string;
+	repeatable: boolean;
+	desc: string;
+	lore?: string;
+	images?: string[];
+}
+
+export interface SubclassInfo {
+	name: string;
+	sourceName?: string;
+	desc?: string;
+	features: LevelFeature[];
+}
+
+export interface ClassInfo {
+	name: string;
+	hitDie?: string; // np. "d8"
+	primaryAbility?: string;
+	saves?: string[];
+	armor?: string;
+	weapons?: string;
+	tools?: string;
+	skills?: string;
+	equipment?: string;
+	spellcastingAbility?: string;
+	subclassTitle?: string;
+	table?: string; // tabela klasy (Markdown)
+	features: LevelFeature[];
+	subclasses: SubclassInfo[];
+	desc?: string;
+	lore?: string;
+	images?: string[];
+}
+
 /* ---------------- pomocnicze ---------------- */
 
 export const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -226,11 +314,11 @@ const removeEmpty = (o: Record<string, unknown>) => {
 	return o;
 };
 
-const baseFm = (kind: MaterialType, name: string, source: string, sourceName: string) => ({
+const baseFm = (kind: EntryKind, name: string, source: string, sourceName: string) => ({
 	compendium: kind,
 	name,
 	aliases: [name],
-	tags: [MATERIAL_TAGS[kind]],
+	tags: [kindTag(kind)],
 	source,
 	source_name: sourceName,
 });
@@ -361,6 +449,119 @@ export function monsterEntry(m: MonsterInfo, source: string, sourceName: string,
 	let body = [`# ${m.name}`, ...lines].filter(Boolean).join("\n\n");
 	if (statblocks) body = `${statblockBlock(m, initBonus)}\n\n${body}`;
 	return { kind: "monster", name: m.name, source, sourceName, fm, body, images: uniq(m.images) };
+}
+
+/* ---------------- opcje postaci ---------------- */
+
+/** „**Etykieta:** wartość” — pusty tekst, gdy wartości brak. */
+const fact = (label: string, v: string | undefined) => (v ? `**${label}:** ${v}` : "");
+const facts = (list: string[]) => list.filter(Boolean).join("  \n");
+const loreSection = (lore?: string) => (lore ? `## Description\n\n${lore}` : "");
+
+export function backgroundEntry(b: BackgroundInfo, source: string, sourceName: string): CompendiumEntry {
+	const fm = removeEmpty({
+		...baseFm("background", b.name, source, sourceName),
+		skills: b.skills,
+		feat: b.feat,
+		abilities: b.abilities,
+	});
+	// Tekst z 5etools ma już listę biegłości — fakty dopisujemy tylko, gdy ich w nim nie ma
+	const head = /Skill Proficienc/i.test(b.desc)
+		? ""
+		: facts([
+				fact("Ability Scores", b.abilities),
+				fact("Feat", b.feat),
+				fact("Skill Proficiencies", b.skills?.join(", ")),
+				fact("Tool Proficiencies", b.tools),
+				fact("Languages", b.languages),
+				fact("Equipment", b.equipment),
+			]);
+	const parts = [`# ${b.name}`, "*Background*", head, b.desc, loreSection(b.lore), `*Source: ${sourceName}*`];
+	return { kind: "background", name: b.name, source, sourceName, fm, body: parts.filter(Boolean).join("\n\n"), images: uniq(b.images) };
+}
+
+export function speciesEntry(sp: SpeciesInfo, source: string, sourceName: string): CompendiumEntry {
+	const fm = removeEmpty({
+		...baseFm("species", sp.name, source, sourceName),
+		parent: sp.parent,
+		size: sp.size,
+		speed: sp.speed,
+		creature_type: sp.creatureType,
+		darkvision: sp.darkvision,
+		abilities: sp.abilities,
+	});
+	const head = facts([
+		fact("Creature Type", sp.creatureType),
+		fact("Size", sp.size),
+		fact("Speed", sp.speed),
+		fact("Ability Scores", sp.abilities),
+		sp.darkvision ? `**Darkvision:** ${sp.darkvision} ft.` : "",
+		fact("Languages", sp.languages),
+	]);
+	const sub = sp.parent ? `*Species · subrace of [[${sp.parent}]]*` : "*Species*";
+	const parts = [`# ${sp.name}`, sub, head, sp.desc, loreSection(sp.lore), `*Source: ${sourceName}*`];
+	return { kind: "species", name: sp.name, source, sourceName, fm, body: parts.filter(Boolean).join("\n\n"), images: uniq(sp.images) };
+}
+
+export function featEntry(f: FeatInfo, source: string, sourceName: string): CompendiumEntry {
+	const fm = removeEmpty({
+		...baseFm("feat", f.name, source, sourceName),
+		category: f.category,
+		prerequisite: f.prerequisite,
+		abilities: f.abilities,
+		repeatable: f.repeatable || undefined,
+	});
+	const sub = `*${[f.category ? `${f.category} feat` : "Feat", f.repeatable ? "repeatable" : ""].filter(Boolean).join(" · ")}*`;
+	const head = facts([fact("Prerequisite", f.prerequisite), fact("Ability Score Increase", f.abilities)]);
+	const parts = [`# ${f.name}`, sub, head, f.desc, loreSection(f.lore), `*Source: ${sourceName}*`];
+	return { kind: "feat", name: f.name, source, sourceName, fm, body: parts.filter(Boolean).join("\n\n"), images: uniq(f.images) };
+}
+
+/** Cechy po poziomach: „### Level 3: Nazwa” (podklasy — o poziom nagłówka niżej). */
+function levelFeatures(list: LevelFeature[], heading: string): string {
+	return [...list]
+		.sort((a, b) => a.level - b.level)
+		.map((f) => `${heading} Level ${f.level}: ${f.name}${f.desc ? `\n\n${f.desc}` : ""}`)
+		.join("\n\n");
+}
+
+export function classEntry(c: ClassInfo, source: string, sourceName: string): CompendiumEntry {
+	const fm = removeEmpty({
+		...baseFm("class", c.name, source, sourceName),
+		hit_die: c.hitDie,
+		primary_ability: c.primaryAbility,
+		saves: c.saves,
+		spellcasting_ability: c.spellcastingAbility,
+		subclass_title: c.subclassTitle,
+		subclasses: c.subclasses.map((s) => s.name),
+	});
+	const head = facts([
+		fact("Hit Die", c.hitDie),
+		fact("Primary Ability", c.primaryAbility),
+		fact("Saving Throws", c.saves?.join(", ")),
+		fact("Armor", c.armor),
+		fact("Weapons", c.weapons),
+		fact("Tools", c.tools),
+		fact("Skills", c.skills),
+		fact("Spellcasting Ability", c.spellcastingAbility),
+	]);
+	const subclass = (s: SubclassInfo) =>
+		[`### ${s.name}`, s.sourceName && s.sourceName !== sourceName ? `*Source: ${s.sourceName}*` : "", s.desc ?? "", levelFeatures(s.features, "####")]
+			.filter(Boolean)
+			.join("\n\n");
+	const parts = [
+		`# ${c.name}`,
+		"*Class*",
+		head,
+		fact("Starting Equipment", c.equipment),
+		c.desc ?? "",
+		c.table ? `## ${c.name} Table\n\n${c.table}` : "",
+		c.features.length ? `## Class Features\n\n${levelFeatures(c.features, "###")}` : "",
+		c.subclasses.length ? `## ${c.subclassTitle ?? "Subclasses"}\n\n${c.subclasses.map(subclass).join("\n\n")}` : "",
+		loreSection(c.lore),
+		`*Source: ${sourceName}*`,
+	];
+	return { kind: "class", name: c.name, source, sourceName, fm, body: parts.filter(Boolean).join("\n\n"), images: uniq(c.images) };
 }
 
 const uniq = (list?: string[]) => [...new Set((list ?? []).filter((x) => typeof x === "string" && x.trim()))];

@@ -16,7 +16,7 @@ Własny plugin: modułowa karta postaci D&D 5e w notatkach Obsidiana + kompendiu
 - Zmiana danych z karty (biegłości, ekwipunek, tryb edycji) idzie przez `store.updateData()` → `patchYaml` (`src/yaml-patch.ts`, czysty TS): zmienia tylko różniące się wartości, komentarze i formatowanie bloku zostają; przy błędzie YAML — `stringifyYaml`.
 - **Tryb edycji karty:** szkic w `plugin.drafts` (ścieżka → dane), edytory sekcji w `src/sections/edit.ts` (`EDITORS`), zapis po „Save” (`saveEdit` + `cleanCharacter`). W trybie edycji `SheetCtx.updateData` zmienia szkic zamiast pliku.
 - **Widok oddzielony od danych:** `sheet: { show, hide, layout }` w bloku `character` albo osobny blok ` ```cs ` (bieżąca postać, `character: "[[…]]"`, `characters: [...]`, `party: true`).
-- **Kontrakt kompendium** (karta, tracker i podpowiedzi na nim polegają): notatka z frontmatterem `compendium: spell|item|monster`, `name`, `aliases`, `source`, `source_name` + pola typu; część generowana między `%% compendium:start … %%` i `%% compendium:end %%`, pod nią `## My notes` użytkownika (`GEN_START`/`GEN_END`/`MY_NOTES` w `common.ts`). Dawne polskie znaczniki, nagłówki i tagi (`kompendium/…`) muszą być dalej rozpoznawane (`findGenerated`, parser w `homebrew.ts`) — aktualizacja zamienia je na obecne. Dawne nazwy zestawów sekcji (`walka`, `drużyna`…) działają jako aliasy (`LEGACY_PRESETS`). Import i kreator homebrew muszą pisać **ten sam format** (`spellEntry` / `itemEntry` / `monsterEntry` + `CompendiumWriter`).
+- **Kontrakt kompendium** (karta, tracker, przeglądarka czarów i podpowiedzi na nim polegają): notatka z frontmatterem `compendium: spell|item|monster|background|species|feat|class` (`EntryKind` w `common.ts`; `MaterialType` = tylko trzy rodzaje importowane hurtowo), `name`, `aliases`, `source`, `source_name` + pola typu; część generowana między `%% compendium:start … %%` i `%% compendium:end %%`, pod nią `## My notes` użytkownika (`GEN_START`/`GEN_END`/`MY_NOTES` w `common.ts`). Dawne polskie znaczniki, nagłówki i tagi (`kompendium/…`) muszą być dalej rozpoznawane (`findGenerated`, parser w `homebrew.ts`) — aktualizacja zamienia je na obecne. Dawne nazwy zestawów sekcji (`walka`, `drużyna`…) działają jako aliasy (`LEGACY_PRESETS`). Import i kreator homebrew muszą pisać **ten sam format** (`spellEntry` / `itemEntry` / `monsterEntry` / `backgroundEntry` / `speciesEntry` / `featEntry` / `classEntry` + `CompendiumWriter`). Kreator homebrew obsługuje na razie tylko czary, przedmioty i potwory.
 
 ## Struktura
 
@@ -29,14 +29,15 @@ Własny plugin: modułowa karta postaci D&D 5e w notatkach Obsidiana + kompendiu
 | `src/store.ts` | odczyt/zapis bloku i stanu |
 | `src/rules.ts` | reguły 5e (modyfikatory, biegłość, sloty…) |
 | `src/encounter.ts`, `src/views/` | tracker inicjatywy, panele boczne |
-| `src/compendium/` | źródła (Open5e, D&D 5e API, pliki JSON/5etools), Biblioteka 5etools (`fivetools-library.ts` + `library-modal.ts`: pełny `data/` z URL/ZIP/folderu → wybór książek → podgląd → import), zapis notatek i obrazów, indeks, kreator homebrew, podpowiedzi w edytorze |
+| `src/compendium/` | źródła (Open5e, D&D 5e API, pliki JSON/5etools), Biblioteka 5etools (`fivetools-library.ts` + `library-modal.ts`: pełny `data/` z URL/ZIP/folderu → wybór książek → podgląd → import), opcje postaci z 5etools (`fivetools-options.ts`: pochodzenia, rasy/podrasy, atuty, klasy z podklasami), import pojedynczych wpisów (`single-import-modal.ts`: `FiveToolsLibrary.browse` + `plan({ pick })` albo `open5eSearch`/`open5eEntry`), zapis notatek i obrazów, indeks, kreator homebrew, podpowiedzi w edytorze |
+| `src/spell-filter.ts`, `src/views/spell-browser-view.ts` | przeglądarka czarów: filtry (**czysty TS**) i panel boczny (opis po kliknięciu, „+” dodaje czar do postaci) |
 | `src/settings-tab.ts` | zakładka ustawień |
 
 Nowa sekcja karty: dodaj `SectionDef` (`render`, opcjonalnie `compact`, `cell`, `empty`) w odpowiednim pliku `src/sections/`, zarejestruj w `SECTIONS` w `src/sections/index.ts` i dopisz etykietę w `SECTION_LABELS` w `src/view-config.ts`.
 
 ## Zasady kodu
 
-- Moduły **bez importu `obsidian`** (`view-config.ts`, `rules.ts`, `compendium/common.ts`, `homebrew.ts`, `completion.ts`, konwertery `open5e.ts` / `dnd5eapi.ts` / `fivetools.ts`, biblioteka `fivetools-library.ts` / `fivetools-copy.ts` / `fivetools-zip.ts`) mają takimi zostać — są testowane w zwykłym Node. Sieć i pliki wstrzykuj przez `Io`.
+- Moduły **bez importu `obsidian`** (`view-config.ts`, `rules.ts`, `spell-filter.ts`, `compendium/common.ts`, `homebrew.ts`, `completion.ts`, konwertery `open5e.ts` / `dnd5eapi.ts` / `fivetools.ts`, biblioteka `fivetools-library.ts` / `fivetools-copy.ts` / `fivetools-zip.ts` / `fivetools-options.ts`) mają takimi zostać — są testowane w zwykłym Node. Sieć i pliki wstrzykuj przez `Io`.
 - Zdarzenia DOM rejestruj przez `component.registerDomEvent` (każde przerysowanie ma własny `Component`), zdarzenia Obsidiana przez `registerEvent`.
 - Sieć tylko przez `requestUrl` (działa na telefonie). Plugin łączy się z siecią wyłącznie po akcji użytkownika.
 - Treści 5etools tylko z plików wskazanych przez użytkownika; D&D Beyond nieobsługiwany (brak publicznego API).
@@ -53,8 +54,10 @@ Nowa sekcja karty: dodaj `SectionDef` (`render`, opcjonalnie `compact`, `cell`, 
 
 - Kod był sprawdzany kompilatorem (strict, oficjalne typy Obsidiana) i testami logiki, ale **nie był jeszcze uruchomiony w samym Obsidianie** — pierwszy build i test to priorytet.
 - Do sprawdzenia w praktyce: format bloku `statblock` dla Fantasy Statblocks, zapis obrazów, ścieżki tokenów 5etools.
-- Zostało z planu modułowej karty: przeciąganie kolejności sekcji w ustawieniach, szablony własnych pól i komenda „Dodaj własne pole”, tryb ręcznych wyliczeń.
+- Ustawienia sekcji i zestawów to checklisty ze strzałkami kolejności (bez pól tekstowych). Zostało z planu modułowej karty: szablony własnych pól i komenda „Dodaj własne pole”, tryb ręcznych wyliczeń.
 - Testy: `npm test` (folder `test/`). Konwersję 5etools sprawdzisz na prawdziwych danych: `FIVETOOLS_ZIP=<zip z data/> npx tsx test/fivetools.test.ts`.
+- Nieprzetestowane w Obsidianie (0.9.0): okno importu pojedynczych wpisów, panel przeglądarki czarów, checklisty sekcji w ustawieniach, linki rasy/klasy/pochodzenia w nagłówku karty. Konwertery opcji postaci 5etools sprawdzone tylko na danych testowych — uruchom test na prawdziwym ZIP-ie. Open5e sprawdzone na żywym API.
+- Następne kroki: hurtowy import nowych rodzajów w Bibliotece 5etools (`plan` już je obsługuje — brakuje tylko wyboru w oknie), pojedyncze wpisy z plików JSON (homebrew 5etools), D&D 5e API w imporcie pojedynczych wpisów, kreator homebrew dla nowych rodzajów.
 - Biblioteka 5etools: domyślnie pole adresu jest puste (użytkownik sam wskazuje dane). Nieprzetestowane w Obsidianie: okno biblioteki, wybór pliku ZIP (ścieżka przez `webUtils`), pobieranie z adresu online (strona może zwracać 403).
 
 Szczegóły (poza repozytorium): `docs/03-plugin-karta-postaci.md` (historia wersji, architektura), `docs/04-plan-integracja-5etools.md` (źródła i import), `docs/05-plan-modularna-karta.md` (modułowa karta).

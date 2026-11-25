@@ -315,7 +315,8 @@ export class HomebrewModal extends Modal {
 	private async loadFrom(hit: CompendiumHit) {
 		try {
 			const text = await this.app.vault.cachedRead(hit.file);
-			this.form = entryToForm(hit.kind, hit.fm, generatedPart(text), this.defaultSource);
+			// Lista podpowiedzi pochodzi z bieżącego rodzaju formularza (czar, przedmiot, potwór)
+			this.form = entryToForm(this.form.kind, hit.fm, generatedPart(text), this.defaultSource);
 			this.basedOn = hit;
 			this.render();
 		} catch (e) {

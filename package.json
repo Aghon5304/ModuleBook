@@ -1,12 +1,12 @@
 {
 	"name": "dnd-character-sheet",
-	"version": "0.8.0",
+	"version": "0.9.0",
 	"description": "D&D 5e character sheet for Obsidian",
 	"main": "main.js",
 	"scripts": {
 		"dev": "node esbuild.config.mjs",
 		"build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
-		"test": "tsx test/rest.test.ts && tsx test/template.test.ts && tsx test/fivetools.test.ts && tsx test/new-character.test.ts && tsx test/yaml-patch.test.ts"
+		"test": "tsx test/rest.test.ts && tsx test/template.test.ts && tsx test/fivetools.test.ts && tsx test/new-character.test.ts && tsx test/yaml-patch.test.ts && tsx test/options.test.ts"
 	},
 	"license": "MIT",
 	"devDependencies": {

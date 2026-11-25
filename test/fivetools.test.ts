@@ -309,6 +309,24 @@ if ((DATA && existsSync(DATA)) || (ZIP && existsSync(ZIP))) {
 		assert.deepEqual(leftoverTags.slice(0, 5), [], "brak nieprzetworzonych znaczników {@…} i zmiennych {=…}");
 		assert.match(find("+1 Weapon", "XDMG")?.body ?? find("+1 Weapon", "DMG")!.body, /\+1 bonus/, "zmienne wariantu wypełnione");
 		console.log(`   ${cat.books.length} książek, ${plan.entries.length} notatek, uwagi: ${plan.warnings.length}`);
+
+		// Import pojedynczych wpisów: opcje postaci z prawdziwych plików
+		for (const kind of ["background", "species", "feat", "class"] as const) assert.ok((await lib.browse(kind)).entries.length > 10, `lista: ${kind}`);
+		const one = await lib.plan({
+			books: [], kinds: [], reprints: "all", images: "none", statblocks: false, subclassBooks: ["XPHB"],
+			pick: [
+				{ kind: "background", name: "Acolyte", source: "XPHB" },
+				{ kind: "species", name: "Elf", source: "XPHB" },
+				{ kind: "feat", name: "Alert", source: "XPHB" },
+				{ kind: "class", name: "Wizard", source: "XPHB" },
+			],
+			onProgress: () => {}, isCancelled: () => false,
+		});
+		assert.equal(one.entries.length, 4, one.warnings.join("; "));
+		const wiz = one.entries.find((e) => e.kind === "class")!;
+		assert.ok((wiz.fm.subclasses as string[]).length >= 4, "podklasy XPHB");
+		assert.match(wiz.body, /### Level 1: Spellcasting/);
+		assert.deepEqual(one.entries.filter((e) => /\{[@=]/.test(e.body)).map((e) => e.name), [], "brak znaczników {@…} w opcjach postaci");
 	});
 } else console.log("(pominięto test na prawdziwych danych — ustaw FIVETOOLS_DATA albo FIVETOOLS_ZIP)");
 

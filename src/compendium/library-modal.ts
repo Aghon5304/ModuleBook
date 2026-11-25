@@ -32,6 +32,21 @@ type ConnectKind = "url" | "zip" | "folder";
 /** Źródło otwarte w tej sesji (np. ZIP wybrany z dysku na telefonie) — nie trzeba wybierać go ponownie. */
 let session: { key: string; source: DataSource; catalog: Catalog } | null = null;
 
+/**
+ * Źródło 5etools dla importu pojedynczych wpisów: otwarte w tej sesji albo zapisane w ustawieniach.
+ * `null` — nic jeszcze nie połączono (użytkownik robi to raz w Bibliotece 5etools).
+ */
+export async function openLibrarySource(plugin: CharacterSheetPlugin): Promise<DataSource | null> {
+	const lib = plugin.settings.compendium.library;
+	const key = `${lib.kind}|${lib.location}`;
+	if (session && (session.key === key || !lib.location)) return session.source;
+	if (!lib.kind || !lib.location) return null;
+	const source = await openSource(plugin.app, lib.kind, lib.location);
+	const catalog = await new FiveToolsLibrary(source).catalog();
+	session = { key, source, catalog };
+	return source;
+}
+
 const today = () => new Date().toISOString().slice(0, 10);
 /** Data importu — zapis ISO (RRRR-MM-DD), jednoznaczny w każdym języku. */
 const formatDate = (iso: string) => iso;

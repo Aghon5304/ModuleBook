@@ -1,14 +1,14 @@
 import { App, Events, TFile, debounce } from "obsidian";
-import type { MaterialType } from "./common";
+import { EntryKind, isEntryKind } from "./common";
 
 export interface CompendiumHit {
 	file: TFile;
-	kind: MaterialType;
+	kind: EntryKind;
 	fm: Record<string, unknown>;
 }
 
 /**
- * Indeks notatek kompendium (frontmatter `compendium: spell|item|monster`) w wybranym folderze.
+ * Indeks notatek kompendium (frontmatter `compendium: spell|item|monster|background|species|feat|class`) w wybranym folderze.
  * Klucze: nazwa, aliasy i nazwa pliku — małymi literami.
  */
 export class CompendiumIndex extends Events {
@@ -36,7 +36,7 @@ export class CompendiumIndex extends Events {
 			if (!this.inFolder(file)) continue;
 			const fm = this.app.metadataCache.getFileCache(file)?.frontmatter as Record<string, unknown> | undefined;
 			const kind = fm?.compendium;
-			if (kind !== "spell" && kind !== "item" && kind !== "monster") continue;
+			if (!isEntryKind(kind)) continue;
 			const hit: CompendiumHit = { file, kind, fm: fm! };
 			this.files.push(hit);
 			const keys = new Set<string>([file.basename.toLowerCase()]);
@@ -47,17 +47,17 @@ export class CompendiumIndex extends Events {
 		this.trigger("changed");
 	}
 
-	find(name: string, kind?: MaterialType): CompendiumHit | undefined {
+	find(name: string, kind?: EntryKind): CompendiumHit | undefined {
 		const hits = this.byKey.get(name.trim().toLowerCase()) ?? [];
 		return kind ? hits.find((h) => h.kind === kind) : hits[0];
 	}
 
-	list(kind: MaterialType): CompendiumHit[] {
+	list(kind: EntryKind): CompendiumHit[] {
 		return this.files.filter((h) => h.kind === kind).sort((a, b) => a.file.basename.localeCompare(b.file.basename));
 	}
 
 	/** Wyszukiwanie po nazwie, aliasach i nazwie pliku: najpierw początek nazwy, potem początek słowa, potem fragment. */
-	search(kind: MaterialType, query: string): CompendiumHit[] {
+	search(kind: EntryKind, query: string): CompendiumHit[] {
 		const q = query.trim().toLowerCase();
 		const names = (h: CompendiumHit) =>
 			[h.fm.name, ...(Array.isArray(h.fm.aliases) ? h.fm.aliases : []), h.file.basename].filter((x): x is string => typeof x === "string").map((x) => x.toLowerCase());
@@ -80,7 +80,7 @@ export class CompendiumIndex extends Events {
 		return { name, ambiguous, ref: ambiguous ? `[[${this.linkText(hit, sourcePath)}|${name}]]` : name };
 	}
 
-	count(kind: MaterialType) {
+	count(kind: EntryKind) {
 		return this.files.filter((h) => h.kind === kind).length;
 	}
 

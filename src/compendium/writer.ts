@@ -1,5 +1,5 @@
 import { App, TFile, TFolder, normalizePath, stringifyYaml } from "obsidian";
-import { CompendiumEntry, GEN_END, GEN_START, MATERIAL_FOLDERS, MY_NOTES, attachImages, findGenerated, imageExt, isLegacyTag } from "./common";
+import { CompendiumEntry, GEN_END, GEN_START, KIND_FOLDERS, MY_NOTES, attachImages, findGenerated, imageExt, isLegacyTag } from "./common";
 import type { ImageData } from "./providers";
 
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
@@ -21,7 +21,7 @@ export interface WriteSummary {
 const FORBIDDEN = /[\\/:*?"<>|#^[\]]/g;
 export const safeName = (name: string) => name.replace(FORBIDDEN, "").replace(/\s+/g, " ").trim() || "Untitled";
 
-/** Zapisuje wpisy jako notatki: <folder>/<Spells|Items|Monsters>/<Nazwa>.md */
+/** Zapisuje wpisy jako notatki: <folder>/<Spells|Items|…|Classes>/<Nazwa>.md */
 export class CompendiumWriter {
 	/**
 	 * `fetchImage` — pobieranie obrazów do vaulta; bez niego, przy `linkImages`, notatki osadzają obrazy
@@ -37,7 +37,7 @@ export class CompendiumWriter {
 
 	/** Ścieżka notatki wpisu: <Nazwa>.md, a przy kolizji z innym źródłem <Nazwa> (<źródło>).md */
 	private resolvePath(e: CompendiumEntry, usedPaths: Set<string>): string {
-		const dir = normalizePath(`${this.folder}/${MATERIAL_FOLDERS[e.kind]}`);
+		const dir = normalizePath(`${this.folder}/${KIND_FOLDERS[e.kind]}`);
 		const base = safeName(e.name);
 		let path = normalizePath(`${dir}/${base}.md`);
 		const existing = this.app.vault.getAbstractFileByPath(path);
@@ -81,7 +81,7 @@ export class CompendiumWriter {
 		// Ta sama nazwa z innego źródła (albo własna notatka użytkownika) → dopisek „(źródło)”
 		const usedPaths = new Set<string>();
 
-		for (const kind of new Set(entries.map((e) => e.kind))) await this.ensureFolder(`${this.folder}/${MATERIAL_FOLDERS[kind]}`);
+		for (const kind of new Set(entries.map((e) => e.kind))) await this.ensureFolder(`${this.folder}/${KIND_FOLDERS[kind]}`);
 
 		for (let i = 0; i < entries.length; i++) {
 			if (isCancelled()) break;
@@ -122,7 +122,7 @@ export class CompendiumWriter {
 	/** Zapisuje obrazy wpisu w <folder>/Images/<Rodzaj>/ i zwraca ich ścieżki w vaulcie. */
 	private async saveImages(e: CompendiumEntry, noteName: string, summary: WriteSummary): Promise<string[]> {
 		const out: string[] = [];
-		const dir = normalizePath(`${this.folder}/Images/${MATERIAL_FOLDERS[e.kind]}`);
+		const dir = normalizePath(`${this.folder}/Images/${KIND_FOLDERS[e.kind]}`);
 		for (const [i, src] of e.images.slice(0, MAX_IMAGES_PER_ENTRY).entries()) {
 			const base = `${dir}/${noteName}${i ? `-${i + 1}` : ""}`;
 			// Obraz już w vaulcie (np. adres obrazów 5etools to folder w vaulcie) — tylko linkujemy

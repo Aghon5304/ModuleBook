@@ -5,6 +5,7 @@ import { HomebrewModal } from "./src/compendium/homebrew-modal";
 import { CompendiumIndex } from "./src/compendium/index";
 import { ImportModal } from "./src/compendium/import-modal";
 import { LibraryModal } from "./src/compendium/library-modal";
+import { SingleImportModal } from "./src/compendium/single-import-modal";
 import { createIo, createProviders } from "./src/compendium/providers";
 import type { Provider, ProviderId } from "./src/compendium/common";
 import { EncounterController } from "./src/encounter";
@@ -21,6 +22,7 @@ import { DEFAULT_SETTINGS, type CharacterData, type CharacterState, type PluginS
 import { migratePresets } from "./src/view-config";
 import { CharacterView, VIEW_CHARACTER } from "./src/views/character-view";
 import { InitiativeView, VIEW_INITIATIVE } from "./src/views/initiative-view";
+import { SpellBrowserView, VIEW_SPELLS } from "./src/views/spell-browser-view";
 
 const DICE_ROLLER_ID = "obsidian-dice-roller";
 
@@ -127,6 +129,7 @@ export default class CharacterSheetPlugin extends Plugin {
 		this.registerHoverLinkSource(HOVER_SOURCE, { display: "D&D Character Sheet", defaultMod: true });
 		this.registerView(VIEW_CHARACTER, (leaf) => new CharacterView(leaf, this));
 		this.registerView(VIEW_INITIATIVE, (leaf) => new InitiativeView(leaf, this));
+		this.registerView(VIEW_SPELLS, (leaf) => new SpellBrowserView(leaf, this));
 
 		this.registerMarkdownCodeBlockProcessor("character", (source, el, ctx) => {
 			let data: CharacterData;
@@ -186,6 +189,12 @@ export default class CharacterSheetPlugin extends Plugin {
 		this.addCommand({ id: "next-turn", name: "Next turn", callback: () => this.encounter.nextTurn() });
 		this.addCommand({ id: "previous-turn", name: "Previous turn", callback: () => this.encounter.previousTurn() });
 		this.addCommand({ id: "import-compendium", name: "Import compendium content", callback: () => new ImportModal(this).open() });
+		this.addCommand({ id: "open-spell-browser", name: "Spell browser (search and filter spells)", callback: () => this.openSpellBrowser() });
+		this.addCommand({
+			id: "import-single-entry",
+			name: "Import single entries (spell, item, monster, background, species, feat, class)",
+			callback: () => new SingleImportModal(this).open(),
+		});
 		this.addCommand({ id: "open-5etools-library", name: "5etools Library (choose books)", callback: () => new LibraryModal(this).open() });
 		this.addCommand({ id: "homebrew-spell", name: "Homebrew creator: spell", callback: () => new HomebrewModal(this, "spell").open() });
 		this.addCommand({ id: "homebrew-item", name: "Homebrew creator: item", callback: () => new HomebrewModal(this, "item").open() });
@@ -375,6 +384,13 @@ export default class CharacterSheetPlugin extends Plugin {
 	async openView(type: string) {
 		const leaf = await this.app.workspace.ensureSideLeaf(type, "right", { active: true, reveal: true });
 		await this.app.workspace.revealLeaf(leaf);
+	}
+
+	/** Przeglądarka czarów w panelu bocznym; z `file` — od razu dla tej postaci. */
+	async openSpellBrowser(file?: TFile) {
+		await this.openView(VIEW_SPELLS);
+		const view = this.app.workspace.getLeavesOfType(VIEW_SPELLS)[0]?.view;
+		if (file && view instanceof SpellBrowserView) await view.showFor(file);
 	}
 
 	async setPinned(path: string | null) {

@@ -1,10 +1,12 @@
-import { CompendiumEntry, MaterialType, arr, isObj, str } from "./common";
+import { CompendiumEntry, EntryKind, MaterialType, OptionType, arr, crToString, isObj, num, str } from "./common";
 import { ConvertContext, Fluff, buildFluff, convertFiveTools, fluffKey, magicVariantToItem } from "./fivetools";
 import { resolveCopy } from "./fivetools-copy";
+import { ClassLookup, classFeatureKey, convertOption, mergeSubrace, optionDetail, subclassFeatureKey } from "./fivetools-options";
 
 /*
  * Biblioteka 5etools: pełny folder `data/` z 5etools (online, ZIP albo folder) → lista książek → notatki.
  * Użytkownik wskazuje źródło raz, potem tylko zaznacza książki, które posiada.
+ * Ten sam folder służy też do importu pojedynczych wpisów (`browse` + `plan` z `pick`).
  * Ten moduł NIE importuje „obsidian” — dostęp do plików wstrzykuje `DataSource` (library-sources.ts).
  */
 
@@ -51,13 +53,24 @@ export interface Catalog {
 	version?: string; // wersja danych 5etools (z changelog.json), do wykrywania aktualizacji
 }
 
+/** Wskazanie jednego wpisu (import pojedynczych wpisów). */
+export interface EntryPick {
+	kind: EntryKind;
+	name: string;
+	source: string;
+}
+
 export interface PlanOptions {
 	books: string[];
-	kinds: MaterialType[];
+	kinds: EntryKind[];
 	reprints: ReprintMode;
 	images: ImageMode;
 	imageBase?: string;
 	statblocks: boolean;
+	/** Tylko te wpisy (zamiast całych książek). Książki z `books` muszą obejmować ich źródła. */
+	pick?: EntryPick[];
+	/** Podklasy w notatce klasy: z tych książek (zawsze też z książki klasy) albo "all". Domyślnie `books`. */
+	subclassBooks?: string[] | "all";
 	onProgress: (text: string) => void;
 	isCancelled: () => boolean;
 }
@@ -65,8 +78,20 @@ export interface PlanOptions {
 export interface Plan {
 	entries: CompendiumEntry[];
 	warnings: string[];
-	perBook: Record<string, Partial<Record<MaterialType, number>>>;
+	perBook: Record<string, Partial<Record<EntryKind, number>>>;
 	reprintsSkipped: number;
+}
+
+/** Wiersz listy wyników przy imporcie pojedynczych wpisów. */
+export interface BrowseEntry {
+	kind: EntryKind;
+	name: string;
+	source: string;
+	sourceName: string;
+	detail: string;
+	edition: Edition;
+	/** Nowsza wersja istnieje w innej książce (np. PHB → XPHB). */
+	reprinted: boolean;
 }
 
 /* ---------------- położenie folderu data/ ---------------- */
@@ -98,6 +123,30 @@ const GROUPS: Record<string, BookGroup> = {
 /** Książki wydane od premiery PHB 2024 traktujemy jako zasady 2024. */
 const editionOf = (published?: string): Edition => (published && published >= "2024-09-01" ? "2024" : "2014");
 
+/** Pliki opcji postaci: plik danych, klucz tablicy, plik fluff, klucz fluff. */
+const OPTION_FILES: Record<Exclude<OptionType, "class">, { file: string; key: string; fluff: string; fluffKey: string }> = {
+	background: { file: "backgrounds.json", key: "background", fluff: "fluff-backgrounds.json", fluffKey: "backgroundFluff" },
+	species: { file: "races.json", key: "race", fluff: "fluff-races.json", fluffKey: "raceFluff" },
+	feat: { file: "feats.json", key: "feat", fluff: "fluff-feats.json", fluffKey: "featFluff" },
+};
+
+const SCHOOL_NAMES: Record<string, string> = {
+	A: "Abjuration", C: "Conjuration", D: "Divination", E: "Enchantment", V: "Evocation", I: "Illusion", N: "Necromancy", T: "Transmutation", P: "Psionic",
+};
+
+type Pools = Record<EntryKind, Map<string, Obj>>;
+const emptyPools = (): Pools => ({
+	spell: new Map(), item: new Map(), monster: new Map(), background: new Map(), species: new Map(), feat: new Map(), class: new Map(),
+});
+const key = (name: unknown, source: unknown) => `${name}|${source}`.toLowerCase();
+
+/** Cechy i podklasy wczytane z plików klas. */
+interface ClassData {
+	features: Map<string, Obj>;
+	subFeatures: Map<string, Obj>;
+	subclasses: Obj[];
+}
+
 export class FiveToolsLibrary {
 	private cache = new Map<string, unknown>();
 
@@ -123,11 +172,23 @@ export class FiveToolsLibrary {
 		return out;
 	}
 
+	/** Pełne nazwy i grupy książek (books.json + adventures.json). */
+	private async bookMeta(): Promise<Map<string, { name: string; group: BookGroup; published?: string }>> {
+		const [books, adventures] = await Promise.all([this.optional("books.json"), this.optional("adventures.json")]);
+		const meta = new Map<string, { name: string; group: BookGroup; published?: string }>();
+		for (const b of arr(isObj(books) ? books.book : [])) {
+			if (isObj(b) && str(b.id)) meta.set(b.id as string, { name: str(b.name) ?? (b.id as string), group: GROUPS[str(b.group) ?? ""] ?? "other", published: str(b.published) });
+		}
+		for (const a of arr(isObj(adventures) ? adventures.adventure : [])) {
+			if (isObj(a) && str(a.id) && !meta.has(a.id as string)) meta.set(a.id as string, { name: str(a.name) ?? (a.id as string), group: "adventure", published: str(a.published) });
+		}
+		return meta;
+	}
+
 	/** Lista książek z liczbą przedmiotów i rodzajami materiałów. Wymaga tylko kilku plików. */
 	async catalog(): Promise<Catalog> {
-		const [books, adventures, spellIdx, monsterIdx, changelog] = await Promise.all([
-			this.optional("books.json"),
-			this.optional("adventures.json"),
+		const [meta, spellIdx, monsterIdx, changelog] = await Promise.all([
+			this.bookMeta(),
 			this.index("spells/index.json"),
 			this.index("bestiary/index.json"),
 			this.optional("changelog.json"),
@@ -135,21 +196,13 @@ export class FiveToolsLibrary {
 		if (!Object.keys(spellIdx).length && !Object.keys(monsterIdx).length) throw new Error("this does not look like a 5etools data/ folder (no spells/index.json or bestiary/index.json)");
 
 		const itemCounts = new Map<string, number>();
-		for (const [file, key] of [["items.json", "item"], ["items-base.json", "baseitem"], ["magicvariants.json", "magicvariant"]] as const) {
+		for (const [file, k] of [["items.json", "item"], ["items-base.json", "baseitem"], ["magicvariants.json", "magicvariant"]] as const) {
 			const j = await this.optional(file);
-			for (const it of arr(isObj(j) ? j[key] : undefined)) {
+			for (const it of arr(isObj(j) ? j[k] : undefined)) {
 				if (!isObj(it)) continue;
-				const src = str(it.source) ?? (key === "magicvariant" ? str(isObj(it.inherits) ? it.inherits.source : undefined) : undefined);
+				const src = str(it.source) ?? (k === "magicvariant" ? str(isObj(it.inherits) ? it.inherits.source : undefined) : undefined);
 				if (src) itemCounts.set(src, (itemCounts.get(src) ?? 0) + 1);
 			}
-		}
-
-		const meta = new Map<string, { name: string; group: BookGroup; published?: string }>();
-		for (const b of arr(isObj(books) ? books.book : [])) {
-			if (isObj(b) && str(b.id)) meta.set(b.id as string, { name: str(b.name) ?? (b.id as string), group: GROUPS[str(b.group) ?? ""] ?? "other", published: str(b.published) });
-		}
-		for (const a of arr(isObj(adventures) ? adventures.adventure : [])) {
-			if (isObj(a) && str(a.id) && !meta.has(a.id as string)) meta.set(a.id as string, { name: str(a.name) ?? (a.id as string), group: "adventure", published: str(a.published) });
 		}
 
 		const ids = new Set([...Object.keys(spellIdx), ...Object.keys(monsterIdx), ...itemCounts.keys()]);
@@ -167,26 +220,25 @@ export class FiveToolsLibrary {
 		return { books: out, version: isObj(last) ? str(last.ver) : undefined };
 	}
 
-	/* ---------------- plan importu ---------------- */
+	/* ---------------- wczytywanie wpisów ---------------- */
 
-	/** Wczytuje wybrane książki i przygotowuje notatki (bez zapisu). */
-	async plan(opts: PlanOptions): Promise<Plan> {
-		const books = new Set(opts.books);
-		const warnings: string[] = [];
-		const warn = (m: string) => warnings.push(m);
-		const progress = opts.onProgress;
-		const catalog = await this.catalog();
-		const bookName = new Map(catalog.books.map((b) => [b.id, b.name]));
-
-		// Wpisy wszystkich wczytanych plików danego rodzaju: klucz „nazwa|źródło” (małe litery)
-		const pools: Record<MaterialType, Map<string, Obj>> = { spell: new Map(), item: new Map(), monster: new Map() };
-		const fluffPools: Record<MaterialType, Map<string, Obj>> = { spell: new Map(), item: new Map(), monster: new Map() };
-		const key = (name: unknown, source: unknown) => `${name}|${source}`.toLowerCase();
+	/**
+	 * Wczytuje surowe wpisy wybranych rodzajów. `books` = null → wszystkie książki (lista do wyszukiwania).
+	 * Czary i potwory leżą w osobnych plikach na książkę (index.json), reszta — we wspólnych plikach.
+	 */
+	private async loadPools(kinds: EntryKind[], books: Set<string> | null, withFluff: boolean, progress: (t: string) => void, warn: (m: string) => void) {
+		const pools = emptyPools();
+		const fluffPools = emptyPools();
+		const classes: ClassData = { features: new Map(), subFeatures: new Map(), subclasses: [] };
 		const add = (pool: Map<string, Obj>, list: unknown, map?: (o: Obj) => Obj) => {
 			for (const o of arr(list)) if (isObj(o) && str(o.name)) {
 				const obj = map ? map(o) : o;
 				pool.set(key(obj.name, obj.source), obj);
 			}
+		};
+		const get = async (f: string, k: string) => {
+			const j = await this.optional(f);
+			return isObj(j) ? j[k] : undefined;
 		};
 
 		// Pliki z indeksu ładujemy po źródłach; kopie (_copy) mogą sięgać do innych książek — doczytujemy je
@@ -201,8 +253,7 @@ export class FiveToolsLibrary {
 			progress(`Reading ${file}…`);
 			try {
 				const j = await this.json(`${dir}/${file}`);
-				const arrKey = fluff ? `${kind}Fluff` : kind;
-				add(fluff ? fluffPools[kind] : pools[kind], isObj(j) ? j[arrKey] : undefined);
+				add(fluff ? fluffPools[kind] : pools[kind], isObj(j) ? j[fluff ? `${kind}Fluff` : kind] : undefined);
 			} catch (e) {
 				warn(`${file}: ${(e as Error).message}`);
 			}
@@ -221,29 +272,21 @@ export class FiveToolsLibrary {
 			}
 		};
 
-		const wantSpells = opts.kinds.includes("spell");
-		const wantItems = opts.kinds.includes("item");
-		const wantMonsters = opts.kinds.includes("monster");
-
-		for (const src of books) {
-			if (opts.isCancelled()) break;
-			if (wantSpells) await loadIndexed("spell", src, false);
-			if (wantMonsters) await loadIndexed("monster", src, false);
-			// Pliki fluff: opisy (lore) zawsze, obrazy według ustawienia
-			if (wantSpells) await loadIndexed("spell", src, true);
-			if (wantMonsters) await loadIndexed("monster", src, true);
+		for (const kind of ["spell", "monster"] as const) {
+			if (!kinds.includes(kind)) continue;
+			const dir = kind === "spell" ? "spells" : "bestiary";
+			const srcs = books ?? new Set(Object.keys(await this.index(`${dir}/index.json`)));
+			for (const src of srcs) {
+				await loadIndexed(kind, src, false);
+				// Pliki fluff: opisy (lore) zawsze, obrazy według ustawienia
+				if (withFluff) await loadIndexed(kind, src, true);
+			}
+			await loadCopyBases(kind, pools[kind], false);
+			if (withFluff) await loadCopyBases(kind, fluffPools[kind], true);
 		}
-		if (wantSpells) await loadCopyBases("spell", pools.spell, false);
-		if (wantMonsters) await loadCopyBases("monster", pools.monster, false);
-		if (wantSpells) await loadCopyBases("spell", fluffPools.spell, true);
-		if (wantMonsters) await loadCopyBases("monster", fluffPools.monster, true);
 
-		if (wantItems) {
+		if (kinds.includes("item")) {
 			progress("Reading items…");
-			const get = async (f: string, k: string) => {
-				const j = await this.optional(f);
-				return isObj(j) ? j[k] : undefined;
-			};
 			add(pools.item, await get("items-base.json", "baseitem"));
 			add(pools.item, await get("items.json", "item"));
 			// Warianty: kopie (_copy) zmieniają pola surowego wpisu (np. inherits.entries), więc
@@ -257,11 +300,115 @@ export class FiveToolsLibrary {
 					warn(`${v.name}: ${(e as Error).message}`);
 				}
 			}
-			add(fluffPools.item, await get("fluff-items.json", "itemFluff"));
+			if (withFluff) add(fluffPools.item, await get("fluff-items.json", "itemFluff"));
 		}
 
+		for (const kind of ["background", "species", "feat"] as const) {
+			if (!kinds.includes(kind)) continue;
+			const f = OPTION_FILES[kind];
+			progress(`Reading ${f.file}…`);
+			add(pools[kind], await get(f.file, f.key));
+			if (withFluff) add(fluffPools[kind], await get(f.fluff, f.fluffKey));
+		}
+		if (kinds.includes("species")) {
+			// Podrasy jako osobne wpisy „Elf (High)” (podrasy bez nazwy to wariant bazowy rasy)
+			const races = pools.species;
+			for (const sub of arr(await get("races.json", "subrace"))) {
+				if (!isObj(sub) || !str(sub.name)) continue;
+				const raw = races.get(key(sub.raceName, sub.raceSource));
+				if (!raw) continue;
+				try {
+					const race = resolveCopy(raw, (n, s) => races.get(key(n, s)), warn);
+					const merged = mergeSubrace(race, sub);
+					delete merged._copy;
+					races.set(key(merged.name, merged.source), merged);
+				} catch (e) {
+					warn(`${sub.name} (${sub.raceName}): ${(e as Error).message}`);
+				}
+			}
+		}
+
+		if (kinds.includes("class")) {
+			const idx = await this.index("class/index.json");
+			for (const file of Object.values(idx)) {
+				progress(`Reading ${file}…`);
+				let j: unknown;
+				try {
+					j = await this.json(`class/${file}`);
+				} catch (e) {
+					warn(`${file}: ${(e as Error).message}`);
+					continue;
+				}
+				if (!isObj(j)) continue;
+				add(pools.class, j.class);
+				for (const f of arr(j.classFeature).filter(isObj)) {
+					const cs = str(f.classSource) ?? "PHB";
+					classes.features.set(classFeatureKey(str(f.name) ?? "", str(f.className) ?? "", cs, num(f.level) ?? 1, str(f.source) ?? cs), f);
+				}
+				for (const f of arr(j.subclassFeature).filter(isObj)) {
+					const cs = str(f.classSource) ?? "PHB";
+					const scs = str(f.subclassSource) ?? "PHB";
+					classes.subFeatures.set(
+						subclassFeatureKey(str(f.name) ?? "", str(f.className) ?? "", cs, str(f.subclassShortName) ?? "", scs, num(f.level) ?? 1, str(f.source) ?? scs),
+						f
+					);
+				}
+				classes.subclasses.push(...arr(j.subclass).filter(isObj));
+			}
+		}
+		return { pools, fluffPools, classes };
+	}
+
+	/* ---------------- lista do wyszukiwania ---------------- */
+
+	/** Wszystkie wpisy danego rodzaju ze wszystkich książek — do importu pojedynczych wpisów. */
+	async browse(kind: EntryKind, onProgress: (t: string) => void = () => {}): Promise<{ entries: BrowseEntry[]; warnings: string[] }> {
+		const warnings: string[] = [];
+		const warn = (m: string) => warnings.push(m);
+		const [meta, { pools }] = await Promise.all([this.bookMeta(), this.loadPools([kind], null, false, onProgress, warn)]);
+		const pool = pools[kind];
+		const out: BrowseEntry[] = [];
+		for (const raw of pool.values()) {
+			const src = str(raw.source);
+			if (!src) continue;
+			let o = raw;
+			try {
+				o = resolveCopy(raw, (n, s) => pool.get(key(n, s)), () => {});
+			} catch {
+				/* opis skrócony — pełna konwersja zgłosi problem przy imporcie */
+			}
+			const m = meta.get(src);
+			out.push({
+				kind,
+				name: str(o.name) ?? "?",
+				source: src,
+				sourceName: m?.name ?? src,
+				detail: browseDetail(kind, o),
+				edition: editionOf(m?.published),
+				reprinted: arr(raw.reprintedAs).length > 0,
+			});
+		}
+		out.sort((a, b) => a.name.localeCompare(b.name) || a.sourceName.localeCompare(b.sourceName));
+		return { entries: out, warnings: [...new Set(warnings)] };
+	}
+
+	/* ---------------- plan importu ---------------- */
+
+	/** Wczytuje wybrane książki (albo wpisy z `pick`) i przygotowuje notatki (bez zapisu). */
+	async plan(opts: PlanOptions): Promise<Plan> {
+		const books = new Set([...opts.books, ...(opts.pick ?? []).map((p) => p.source)]);
+		const picked = opts.pick ? new Set(opts.pick.map((p) => `${p.kind}|${key(p.name, p.source)}`)) : null;
+		const kinds = opts.pick ? [...new Set(opts.pick.map((p) => p.kind))] : opts.kinds;
+		const warnings: string[] = [];
+		const warn = (m: string) => warnings.push(m);
+		const progress = opts.onProgress;
+		const meta = await this.bookMeta();
+		const bookName = (id: string) => meta.get(id)?.name ?? id;
+
+		const { pools, fluffPools, classes } = await this.loadPools(kinds, books, true, progress, warn);
+
 		// Klasy czarów (spells/sources.json) i grupy legendarne (akcje legowiska)
-		const spellSources = wantSpells ? await this.optional("spells/sources.json") : undefined;
+		const spellSources = kinds.includes("spell") ? await this.optional("spells/sources.json") : undefined;
 		const spellClasses = (name: string, source: string): string[] | undefined => {
 			const bySrc = isObj(spellSources) ? spellSources[source] : undefined;
 			const entry = isObj(bySrc) ? bySrc[name] : undefined;
@@ -272,17 +419,31 @@ export class FiveToolsLibrary {
 			return [...new Set(names.filter((x): x is string => !!x))];
 		};
 		const groups = new Map<string, Obj>();
-		if (wantMonsters) {
+		if (kinds.includes("monster")) {
 			const lg = await this.optional("bestiary/legendarygroups.json");
 			for (const g of arr(isObj(lg) ? lg.legendaryGroup : [])) if (isObj(g)) groups.set(key(g.name, g.source), g);
 		}
 
+		const subBooks = opts.subclassBooks ?? opts.books;
+		const classLookup: ClassLookup = {
+			classFeature: (n, cn, cs, l, s) => classes.features.get(classFeatureKey(n, cn, cs, l, s)),
+			subclassFeature: (n, cn, cs, sc, scs, l, s) => classes.subFeatures.get(subclassFeatureKey(n, cn, cs, sc, scs, l, s)),
+			subclasses: (cn, cs) =>
+				classes.subclasses.filter((sc) => {
+					if (str(sc.className) !== cn || (str(sc.classSource) ?? "PHB") !== cs) return false;
+					const src = str(sc.source) ?? "";
+					return subBooks === "all" || src === cs || subBooks.includes(src);
+				}),
+			sourceName: bookName,
+		};
+
 		const fluffCache = new Map<string, Fluff>();
 		const fluff = new Map<string, Fluff>();
 		const base = opts.images === "none" ? undefined : resolveImageBase(opts.imageBase, this.source.label);
+		const fluffImages = opts.images === "all" || opts.images === "links";
 		const ctx: ConvertContext = {
 			statblocks: opts.statblocks,
-			fluffImages: opts.images === "all" || opts.images === "links",
+			fluffImages,
 			tokens: opts.images !== "none",
 			imageBase: base,
 			fluff,
@@ -303,7 +464,7 @@ export class FiveToolsLibrary {
 				return !!src && [...books].some((b) => b.toLowerCase() === src.toLowerCase());
 			});
 
-		for (const kind of opts.kinds) {
+		for (const kind of kinds) {
 			const pool = pools[kind];
 			const fpool = fluffPools[kind];
 			let done = 0;
@@ -311,10 +472,11 @@ export class FiveToolsLibrary {
 				if (opts.isCancelled()) break;
 				const src = str(raw.source);
 				if (!src || !books.has(src)) continue;
+				if (picked && !picked.has(`${kind}|${key(raw.name, src)}`)) continue;
 				if (++done % 200 === 0) progress(`Preparing notes… ${entries.length}`);
 				try {
 					const o = resolveCopy(raw, (n, s) => pool.get(key(n, s)), warn);
-					if (opts.reprints === "newest" && reprintedInSelection(raw)) {
+					if (!picked && opts.reprints === "newest" && reprintedInSelection(raw)) {
 						reprintsSkipped++;
 						continue;
 					}
@@ -332,7 +494,11 @@ export class FiveToolsLibrary {
 					}
 					const fl = fluffCache.get(fk);
 					if (fl) fluff.set(fk, fl);
-					entries.push(convertFiveTools(kind, o, src, bookName.get(src) ?? src, ctx));
+					entries.push(
+						kind === "spell" || kind === "item" || kind === "monster"
+							? convertFiveTools(kind, o, src, bookName(src), ctx)
+							: convertOption(kind, o, src, bookName(src), { imageBase: base, fluffImages, lore: fl?.lore, images: fl?.images, classes: classLookup })
+					);
 					const pb = (perBook[src] ??= {});
 					pb[kind] = (pb[kind] ?? 0) + 1;
 				} catch (e) {
@@ -343,6 +509,24 @@ export class FiveToolsLibrary {
 		progress(`Prepared ${entries.length} notes`);
 		return { entries, warnings: [...new Set(warnings)], perBook, reprintsSkipped };
 	}
+}
+
+/** Krótki opis na liście wyników: poziom i szkoła, CR i typ, rzadkość… */
+function browseDetail(kind: EntryKind, o: Obj): string {
+	if (kind === "spell") {
+		const lvl = num(o.level) ?? 0;
+		return [lvl === 0 ? "Cantrip" : `Level ${lvl}`, SCHOOL_NAMES[str(o.school) ?? ""] ?? str(o.school)].filter(Boolean).join(" · ");
+	}
+	if (kind === "monster") {
+		const cr = isObj(o.cr) ? str(o.cr.cr) : str(o.cr) ?? crToString(num(o.cr));
+		const type = typeof o.type === "string" ? o.type : isObj(o.type) && typeof o.type.type === "string" ? o.type.type : undefined;
+		return [cr ? `CR ${cr}` : "", type ?? ""].filter(Boolean).join(" · ");
+	}
+	if (kind === "item") {
+		const rarity = str(o.rarity);
+		return rarity && rarity !== "none" ? rarity : "";
+	}
+	return optionDetail(kind, o);
 }
 
 /**

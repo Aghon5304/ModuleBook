@@ -315,6 +315,63 @@
 .cs-library-help { margin: 8px 0; font-size: var(--font-ui-small); color: var(--text-muted); }
 .cs-library-help > summary { cursor: pointer; }
 
+/* ---------- Import pojedynczych wpisów ---------- */
+.cs-single-import { width: min(900px, 96vw); }
+.cs-single-bar { display: flex; gap: 8px; margin: 4px 0 6px; }
+.cs-single-search { flex: 1 1 auto; }
+.cs-single-filters { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; font-size: var(--font-ui-small); margin-bottom: 4px; }
+.cs-single-toggle { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; font-size: var(--font-ui-small); }
+.cs-single-body { display: flex; gap: 10px; align-items: stretch; }
+.cs-single-list, .cs-single-preview {
+	max-height: min(50vh, 460px); overflow-y: auto;
+	border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m, 8px); padding: 4px 6px;
+}
+.cs-single-list { flex: 1 1 45%; min-width: 0; }
+.cs-single-preview { flex: 1 1 55%; min-width: 0; font-size: var(--font-ui-small); }
+.cs-single-row { display: flex; gap: 8px; align-items: flex-start; padding: 3px 4px; border-radius: 4px; }
+.cs-single-row:hover, .cs-single-row.is-active { background: var(--background-modifier-hover); }
+.cs-single-row input { margin-top: 3px; }
+.cs-single-main { flex: 1 1 auto; min-width: 0; cursor: pointer; }
+.cs-single-have { display: inline-flex; vertical-align: middle; margin-left: 4px; color: var(--text-accent); }
+.cs-single-have svg { width: 14px; height: 14px; }
+.cs-single-footer .setting-item { border-top: none; }
+@media (max-width: 640px) {
+	.cs-single-body { flex-direction: column; }
+}
+
+/* ---------- Przeglądarka czarów ---------- */
+.cs-spells-who { margin: -4px 0 6px; }
+.cs-spells-character { flex: 1 1 auto; min-width: 0; }
+.cs-spells-search { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+.cs-spells-search input[type="search"] { flex: 1 1 auto; min-width: 0; }
+.cs-spells-filters { margin-bottom: 6px; font-size: var(--font-ui-small); }
+.cs-spells-filters > summary { cursor: pointer; color: var(--text-muted); padding: 2px 0; }
+.cs-spells-chips { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; margin: 4px 0; }
+.cs-spells-chips .cs-label { margin-right: 4px; }
+.cs-spells-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 10px; margin: 6px 0; }
+.cs-spells-field { display: flex; flex-direction: column; gap: 2px; }
+.cs-spells-field.cs-single-toggle { flex-direction: row; align-self: end; }
+.cs-spells-field select { width: 100%; }
+.cs-spells-count { margin: 4px 0; }
+.cs-spells-row .cs-spell-main { flex: 1 1 auto; min-width: 0; border-radius: 4px; }
+.cs-spells-row .cs-spell-actions { display: flex; gap: 2px; }
+.cs-spells-row .clickable-icon.is-active { color: var(--text-accent); }
+.cs-spells-details { font-size: var(--font-ui-small); padding: 2px 8px 8px 12px; border-left: 2px solid var(--background-modifier-border); margin: 0 0 6px 6px; }
+.cs-spells-details > :first-child { margin-top: 0; }
+
+/* ---------- Ustawienia: lista sekcji ---------- */
+.cs-setting-stacked { border-bottom: none; padding-bottom: 0; }
+.cs-section-checklist { display: flex; flex-direction: column; gap: 1px; margin: 0 0 12px; max-width: 420px; }
+.cs-check-row { display: flex; align-items: center; gap: 2px; padding: 1px 4px; border-radius: 4px; }
+.cs-check-row:hover { background: var(--background-modifier-hover); }
+.cs-check-row label { flex: 1 1 auto; cursor: pointer; font-size: var(--font-ui-small); }
+.cs-check-row.is-off label { color: var(--text-muted); }
+.cs-check-row .clickable-icon { padding: 2px; }
+.cs-presets { margin-bottom: 16px; }
+.cs-preset { margin: 2px 0; }
+.cs-preset > summary { cursor: pointer; font-size: var(--font-ui-small); padding: 3px 0; }
+.cs-preset .cs-section-checklist { margin: 4px 0 0 14px; }
+
 /* ---------- Stan karty (frontmatter `cs`) ukryty w panelu Właściwości ---------- */
 /* Sama właściwość cs… */
 body.cs-hide-state .metadata-property[data-property-key="cs"] { display: none; }
