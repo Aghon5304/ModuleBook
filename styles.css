@@ -45,11 +45,13 @@
 .cs-error-text { color: var(--text-error); }
 
 /* ---------- Blok w edytorze (Live Preview) ---------- */
-/* Karta nie ma wyglądać jak pole kodu: bez obwódki po najechaniu, a przycisk „</>” schodzi
-   w dolny róg (u góry zasłaniałby menu karty) i jest ledwo widoczny, dopóki się na niego nie najedzie */
+/* Karta nie ma wyglądać jak pole kodu: bez obwódki po najechaniu. Przycisk „</>” dostaje własny
+   pasek przy prawej krawędzi bloku — w dolnym rogu zasłaniał menu ⋯ w krótkich (compact) blokach,
+   u góry menu nagłówka. Jest ledwo widoczny, dopóki się na niego nie najedzie. */
 .markdown-source-view.mod-cm6 .cm-embed-block:has(> .block-language-character, > .block-language-cs):hover { box-shadow: none; }
+.markdown-source-view.mod-cm6 .cm-embed-block > :is(.block-language-character, .block-language-cs) { padding-right: 30px; }
 .markdown-source-view.mod-cm6 .cm-embed-block:has(> .block-language-character, > .block-language-cs) > .edit-block-button {
-	top: auto; bottom: 2px; opacity: 0.35;
+	top: 2px; bottom: auto; right: 0; opacity: 0.35;
 }
 .markdown-source-view.mod-cm6 .cm-embed-block:has(> .block-language-character, > .block-language-cs) > .edit-block-button:hover { opacity: 1; }
 
@@ -359,18 +361,13 @@
 .cs-spells-details { font-size: var(--font-ui-small); padding: 2px 8px 8px 12px; border-left: 2px solid var(--background-modifier-border); margin: 0 0 6px 6px; }
 .cs-spells-details > :first-child { margin-top: 0; }
 
-/* ---------- Ustawienia: lista sekcji ---------- */
-.cs-setting-stacked { border-bottom: none; padding-bottom: 0; }
-.cs-section-checklist { display: flex; flex-direction: column; gap: 1px; margin: 0 0 12px; max-width: 420px; }
-.cs-check-row { display: flex; align-items: center; gap: 2px; padding: 1px 4px; border-radius: 4px; }
-.cs-check-row:hover { background: var(--background-modifier-hover); }
-.cs-check-row label { flex: 1 1 auto; cursor: pointer; font-size: var(--font-ui-small); }
-.cs-check-row.is-off label { color: var(--text-muted); }
-.cs-check-row .clickable-icon { padding: 2px; }
-.cs-presets { margin-bottom: 16px; }
-.cs-preset { margin: 2px 0; }
-.cs-preset > summary { cursor: pointer; font-size: var(--font-ui-small); padding: 3px 0; }
-.cs-preset .cs-section-checklist { margin: 4px 0 0 14px; }
+/* ---------- Ustawienia: wybór sekcji ---------- */
+.cs-section-summary { margin-top: var(--size-4-1); color: var(--text-faint); }
+.cs-section-list { padding-left: var(--size-4-6); margin-bottom: var(--size-4-2); }
+.cs-section-list .setting-item { padding: var(--size-4-1) 0; border-top: none; }
+.cs-section-list .setting-item-name { font-size: var(--font-ui-small); }
+.cs-section-sub { padding-left: var(--size-4-6); }
+.cs-section-sub .setting-item { border-top: none; }
 
 /* ---------- Stan karty (frontmatter `cs`) ukryty w panelu Właściwości ---------- */
 /* Sama właściwość cs… */

@@ -1,4 +1,4 @@
-import { App, PluginSettingTab, Setting, normalizePath, setIcon } from "obsidian";
+import { App, PluginSettingTab, Setting, normalizePath } from "obsidian";
 import type CharacterSheetPlugin from "../main";
 import { HomebrewModal } from "./compendium/homebrew-modal";
 import { ImportModal } from "./compendium/import-modal";
@@ -7,46 +7,64 @@ import { SingleImportModal } from "./compendium/single-import-modal";
 import { ENTRY_KINDS, KIND_LABELS } from "./compendium/common";
 import { SECTION_IDS, SECTION_LABELS } from "./view-config";
 
+const sectionLabel = (id: string) => SECTION_LABELS[id] ?? (id.startsWith("custom.") ? `Custom field: ${id.slice(7)}` : `Preset: ${id}`);
+
 /**
- * Lista sekcji do zaznaczania z kolejnością: zaznaczone u góry (w zapisanej kolejności, strzałki ją zmieniają),
- * pod nimi niezaznaczone. Pozycje spoza listy sekcji (custom.<id>, nazwy zestawów) zostają, jeśli były zapisane.
+ * Wybór sekcji na natywnych elementach ustawień: w wierszu lista rozwijana „Add section…”,
+ * pod nim (po rozwinięciu) wybrane sekcje w kolejności — strzałki ją zmieniają, „×” usuwa.
+ * Pozycje spoza listy sekcji (custom.<id>, nazwy zestawów) zostają, jeśli były zapisane.
  */
-function sectionChecklist(el: HTMLElement, initial: string[], onChange: (list: string[]) => void | Promise<void>) {
-	let list = [...initial];
+function sectionPicker(
+	parent: HTMLElement,
+	opts: { name: string; desc: string; get: () => string[]; set: (list: string[]) => Promise<void>; open?: boolean }
+) {
+	const el = parent.createDiv();
+	let open = opts.open ?? false;
 	const draw = () => {
 		el.empty();
-		const rest = SECTION_IDS.filter((id) => !list.includes(id));
-		for (const id of [...list, ...rest]) {
-			const on = list.includes(id);
-			const row = el.createDiv({ cls: "cs-check-row" });
-			row.toggleClass("is-off", !on);
-			const label = row.createEl("label");
-			const cb = label.createEl("input", { attr: { type: "checkbox" } });
-			cb.checked = on;
-			label.appendText(` ${SECTION_LABELS[id] ?? (id.startsWith("custom.") ? `Custom field: ${id.slice(7)}` : `Preset: ${id}`)}`);
-			cb.addEventListener("change", () => {
-				list = cb.checked ? [...list, id] : list.filter((x) => x !== id);
-				draw();
-				void onChange(list);
+		const list = opts.get();
+		const update = async (next: string[]) => {
+			await opts.set(next);
+			draw();
+		};
+		const summary = list.map(sectionLabel).join(", ") || "None";
+		const main = new Setting(el).setName(opts.name);
+		const desc = main.descEl;
+		desc.createDiv({ text: opts.desc });
+		desc.createDiv({ text: summary, cls: "cs-section-summary" });
+		main.addDropdown((d) => {
+			d.addOption("", "Add section…");
+			for (const id of SECTION_IDS) if (!list.includes(id)) d.addOption(id, sectionLabel(id));
+			d.setValue("").onChange((v) => {
+				if (!v) return;
+				open = true;
+				void update([...list, v]);
 			});
-			if (!on) continue;
-			const i = list.indexOf(id);
+		});
+		main.addExtraButton((b) =>
+			b
+				.setIcon(open ? "chevron-up" : "chevron-down")
+				.setTooltip(open ? "Hide the list" : "Change order or remove")
+				.onClick(() => {
+					open = !open;
+					draw();
+				})
+		);
+		if (!open) return;
+		const box = el.createDiv({ cls: "cs-section-list" });
+		if (!list.length) box.createDiv({ cls: "setting-item-description", text: "No sections — add one from the list above." });
+		list.forEach((id, i) => {
 			const move = (d: number) => {
-				const j = i + d;
-				if (j < 0 || j >= list.length) return;
-				[list[i], list[j]] = [list[j], list[i]];
-				draw();
-				void onChange(list);
+				const next = [...list];
+				[next[i], next[i + d]] = [next[i + d], next[i]];
+				void update(next);
 			};
-			const up = row.createEl("button", { cls: "clickable-icon", attr: { "aria-label": "Move up" } });
-			setIcon(up, "chevron-up");
-			up.disabled = i === 0;
-			up.addEventListener("click", () => move(-1));
-			const down = row.createEl("button", { cls: "clickable-icon", attr: { "aria-label": "Move down" } });
-			setIcon(down, "chevron-down");
-			down.disabled = i === list.length - 1;
-			down.addEventListener("click", () => move(1));
-		}
+			new Setting(box)
+				.setName(`${i + 1}. ${sectionLabel(id)}`)
+				.addExtraButton((b) => b.setIcon("arrow-up").setTooltip("Move up").setDisabled(i === 0).onClick(() => i > 0 && move(-1)))
+				.addExtraButton((b) => b.setIcon("arrow-down").setTooltip("Move down").setDisabled(i === list.length - 1).onClick(() => i < list.length - 1 && move(1)))
+				.addExtraButton((b) => b.setIcon("x").setTooltip("Remove").onClick(() => void update(list.filter((x) => x !== id))));
+		});
 	};
 	draw();
 }
@@ -216,58 +234,82 @@ export class CharacterSheetSettingTab extends PluginSettingTab {
 		};
 		new Setting(el).setName("Character sheet").setHeading();
 
-		new Setting(el)
-			.setName("Default sections")
-			.setDesc("Sections of the full sheet (a character block without sheet.show, and the side panel). Tick to show, use the arrows to change the order.")
-			.settingEl.addClass("cs-setting-stacked");
-		const defaults = el.createDiv({ cls: "cs-section-checklist" });
-		sectionChecklist(defaults, sh.defaultSections, async (list) => {
-			sh.defaultSections = list;
-			await save();
+		sectionPicker(el, {
+			name: "Default sections",
+			desc: "Sections of the full sheet (a character block without sheet.show, and the side panel), in this order.",
+			get: () => sh.defaultSections,
+			set: async (list) => {
+				sh.defaultSections = list;
+				await save();
+			},
 		});
 
-		new Setting(el)
-			.setName("Section presets")
-			.setDesc("Named sets of sections. Use them in show, e.g. show: fight. The \"party\" preset sets the default columns of the party table.")
-			.settingEl.addClass("cs-setting-stacked");
-		const presetsEl = el.createDiv({ cls: "cs-presets" });
-		const drawPresets = (open?: string) => {
+		// Zestawy sekcji: wybór zestawu z listy, pod nim jego sekcje
+		const presetsEl = el.createDiv();
+		let current = Object.keys(sh.presets)[0] ?? "";
+		let creating = false;
+		const drawPresets = () => {
 			presetsEl.empty();
-			for (const name of Object.keys(sh.presets)) {
-				const det = presetsEl.createEl("details", { cls: "cs-preset" });
-				det.open = name === open;
-				const summary = det.createEl("summary");
-				const count = () => `${name} — ${sh.presets[name].map((id) => SECTION_LABELS[id] ?? id).join(", ") || "empty"}`;
-				summary.setText(count());
-				sectionChecklist(det.createDiv({ cls: "cs-section-checklist" }), sh.presets[name], async (list) => {
-					sh.presets[name] = list;
-					summary.setText(count());
-					await save();
+			const names = Object.keys(sh.presets);
+			if (!names.includes(current)) current = names[0] ?? "";
+			const row = new Setting(presetsEl)
+				.setName("Section presets")
+				.setDesc("Named sets of sections — use them in show, e.g. show: fight. The \"party\" preset sets the default columns of the party table.");
+			if (names.length)
+				row.addDropdown((d) => {
+					for (const n of names) d.addOption(n, n);
+					d.setValue(current).onChange((v) => {
+						current = v;
+						drawPresets();
+					});
 				});
-				new Setting(det).addButton((b) =>
-					b
-						.setButtonText(`Delete "${name}"`)
-						.setWarning()
-						.onClick(async () => {
-							delete sh.presets[name];
-							await save();
-							drawPresets();
-						})
-				);
-			}
-			// Nowy zestaw: tylko nazwa, sekcje zaznacza się potem na liście
-			let newName = "";
-			new Setting(presetsEl)
-				.setName("New preset")
-				.addText((t) => t.setPlaceholder("name, e.g. social").onChange((v) => (newName = v.trim().toLowerCase().replace(/\s+/g, "-"))))
-				.addButton((b) =>
-					b.setButtonText("Add").onClick(async () => {
-						if (!newName || sh.presets[newName] || SECTION_LABELS[newName]) return;
-						sh.presets[newName] = [];
+			row.addExtraButton((b) =>
+				b.setIcon("plus").setTooltip("New preset").onClick(() => {
+					creating = !creating;
+					drawPresets();
+				})
+			);
+			if (current)
+				row.addExtraButton((b) =>
+					b.setIcon("trash-2").setTooltip(`Delete "${current}"`).onClick(async () => {
+						delete sh.presets[current];
 						await save();
-						drawPresets(newName);
+						drawPresets();
 					})
 				);
+			if (creating) {
+				// Nowy zestaw: tylko nazwa, sekcje dodaje się potem z listy
+				let newName = "";
+				const create = async () => {
+					if (!newName || sh.presets[newName] || SECTION_LABELS[newName]) return;
+					sh.presets[newName] = [];
+					current = newName;
+					creating = false;
+					await save();
+					drawPresets();
+				};
+				new Setting(presetsEl)
+					.setName("New preset name")
+					.setClass("cs-section-sub")
+					.addText((t) => {
+						t.setPlaceholder("e.g. social").onChange((v) => (newName = v.trim().toLowerCase().replace(/\s+/g, "-")));
+						t.inputEl.addEventListener("keydown", (e) => e.key === "Enter" && void create());
+						window.setTimeout(() => t.inputEl.focus(), 0);
+					})
+					.addButton((b) => b.setButtonText("Create").setCta().onClick(() => void create()));
+			}
+			if (!current) return;
+			const name = current;
+			const sub = presetsEl.createDiv({ cls: "cs-section-sub" });
+			sectionPicker(sub, {
+				name: `Sections in "${name}"`,
+				desc: `show: ${name}`,
+				get: () => sh.presets[name] ?? [],
+				set: async (list) => {
+					sh.presets[name] = list;
+					await save();
+				},
+			});
 		};
 		drawPresets();
 

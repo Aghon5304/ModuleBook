@@ -32,6 +32,7 @@ Własny plugin: modułowa karta postaci D&D 5e w notatkach Obsidiana + kompendiu
 | `src/compendium/` | źródła (Open5e, D&D 5e API, pliki JSON/5etools), Biblioteka 5etools (`fivetools-library.ts` + `library-modal.ts`: pełny `data/` z URL/ZIP/folderu → wybór książek → podgląd → import), opcje postaci z 5etools (`fivetools-options.ts`: pochodzenia, rasy/podrasy, atuty, klasy z podklasami), import pojedynczych wpisów (`single-import-modal.ts`: `FiveToolsLibrary.browse` + `plan({ pick })` albo `open5eSearch`/`open5eEntry`), zapis notatek i obrazów, indeks, kreator homebrew, podpowiedzi w edytorze |
 | `src/spell-filter.ts`, `src/views/spell-browser-view.ts` | przeglądarka czarów: filtry (**czysty TS**) i panel boczny (opis po kliknięciu, „+” dodaje czar do postaci) |
 | `src/settings-tab.ts` | zakładka ustawień |
+| `README.md`, `wiki/` | dokumentacja dla użytkownika (po angielsku): README = krótki opis + linki, `wiki/Home.md` = spis stron |
 
 Nowa sekcja karty: dodaj `SectionDef` (`render`, opcjonalnie `compact`, `cell`, `empty`) w odpowiednim pliku `src/sections/`, zarejestruj w `SECTIONS` w `src/sections/index.ts` i dopisz etykietę w `SECTION_LABELS` w `src/view-config.ts`.
 
@@ -42,6 +43,24 @@ Nowa sekcja karty: dodaj `SectionDef` (`render`, opcjonalnie `compact`, `cell`, 
 - Sieć tylko przez `requestUrl` (działa na telefonie). Plugin łączy się z siecią wyłącznie po akcji użytkownika.
 - Treści 5etools tylko z plików wskazanych przez użytkownika; D&D Beyond nieobsługiwany (brak publicznego API).
 - Teksty interfejsu (komendy, ustawienia, okna, karta, komunikaty) po angielsku. Komentarze w kodzie po polsku.
+
+## Dokumentacja — aktualizuj przy każdej zmianie
+
+Każda zmiana widoczna dla użytkownika (komenda, ustawienie, sekcja karty, pole bloku `character`/`cs`, zmienna formuły, źródło lub opcja importu, przycisk, menu) **w tym samym zadaniu** aktualizuje dokumentację:
+
+| Co się zmienia | Strona |
+|---|---|
+| komendy, ikony, przyciski, menu `⋯` | `wiki/Commands.md` (+ strona funkcji) |
+| ustawienia (`settings-tab.ts`, `DEFAULT_SETTINGS`) | `wiki/Settings.md` |
+| sekcje, zestawy, blok `cs`, filtry | `wiki/Sheet-layout.md` |
+| pola bloku `character`, stan `cs` | `wiki/Character-block-reference.md` |
+| zmienne/funkcje formuł (`template.ts`) | `wiki/Formulas.md` |
+| karta, edycja, odpoczynki, własne pola | `wiki/Character-sheet.md` |
+| import, Biblioteka 5etools, homebrew | `wiki/Compendium.md` |
+| przeglądarka czarów / tracker / panele | `wiki/Spell-browser.md` / `wiki/Initiative-tracker.md` / `wiki/Panels-and-party.md` |
+| nowa funkcja | wiersz w tabeli „Features” w `README.md` + nowa strona dodana do `wiki/Home.md` |
+
+Przy podbiciu wersji zmień też numer w stopce `wiki/Home.md`. Nazwy w dokumentacji przepisuj dokładnie z kodu (teksty interfejsu), nie z pamięci.
 
 ## Komendy
 
