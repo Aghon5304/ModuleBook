@@ -45,11 +45,12 @@
 .cs-error-text { color: var(--text-error); }
 
 /* ---------- Blok w edytorze (Live Preview) ---------- */
-/* Karta nie ma wyglądać jak pole kodu: bez obwódki po najechaniu. Przycisk „</>” dostaje własny
-   pasek przy prawej krawędzi bloku — w dolnym rogu zasłaniał menu ⋯ w krótkich (compact) blokach,
-   u góry menu nagłówka. Jest ledwo widoczny, dopóki się na niego nie najedzie. */
+/* Karta nie ma wyglądać jak pole kodu: bez obwódki po najechaniu. Przycisk „</>” stoi w prawym
+   górnym rogu; karta ma pełną szerokość, krótsze są tylko elementy z przyciskami, na które by nachodził:
+   nagłówek z menu ⋯, pasek edycji (Save/Cancel) i podpowiedź „Edit character” pustej karty.
+   Przycisk jest ledwo widoczny, dopóki się na niego nie najedzie. */
 .markdown-source-view.mod-cm6 .cm-embed-block:has(> .block-language-character, > .block-language-cs):hover { box-shadow: none; }
-.markdown-source-view.mod-cm6 .cm-embed-block > :is(.block-language-character, .block-language-cs) { padding-right: 30px; }
+.markdown-source-view.mod-cm6 .cm-embed-block > :is(.block-language-character, .block-language-cs) :is(.cs-header, .cs-edit-bar, .cs-blank-hint) { margin-right: 30px; }
 .markdown-source-view.mod-cm6 .cm-embed-block:has(> .block-language-character, > .block-language-cs) > .edit-block-button {
 	top: 2px; bottom: auto; right: 0; opacity: 0.35;
 }
