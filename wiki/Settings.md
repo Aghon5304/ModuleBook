@@ -13,7 +13,7 @@
 
 | Setting | What it does |
 |---|---|
-| Guide | **Open guide** opens the step-by-step [getting started guide](Quick-start.md); **Wiki** opens these pages |
+| Guide | **Open guide** opens the step-by-step [getting started guide](Quick-start.md); **Documentation** opens this website (its address is also shown in the description) |
 
 ## Character sheet
 
