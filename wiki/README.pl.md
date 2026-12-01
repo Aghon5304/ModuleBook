@@ -1,6 +1,13 @@
 # D&D Character Sheet — dokumentacja
 
-Jak korzystać z pluginu, strona po stronie. Pierwszy raz? Zacznij od **[Instalacji](Installation.md)** i **[Szybkiego startu](Quick-start.md)**.
+Jak korzystać z pluginu, strona po stronie. Pierwszy raz? Zacznij tutaj:
+
+<div class="cs-start" markdown>
+
+[**Instalacja**<br><small>Plugin w Twoim vaulcie</small>](Installation.md){ .md-button .md-button--primary }
+[**Szybki start**<br><small>Od pustego vaulta do pierwszej walki</small>](Quick-start.md){ .md-button .md-button--primary }
+
+</div>
 
 <div class="cs-release" data-latest-release markdown>
 
@@ -8,7 +15,7 @@ Jak korzystać z pluginu, strona po stronie. Pierwszy raz? Zacznij od **[Instala
 
 </div>
 
-Strona z dokumentacją: <https://aghon5304.github.io/ModuleBook/pl/> (wyszukiwarka, tryb ciemny, przełącznik języka w nagłówku). Strony powstają w folderze `wiki/` na gałęzi `wiki` repozytorium. Interfejs pluginu jest po angielsku, dlatego nazwy przycisków, komend i ustawień podajemy w oryginale.
+Interfejs pluginu jest po angielsku, dlatego nazwy przycisków, komend i ustawień podajemy w oryginale.
 
 ## Strony
 

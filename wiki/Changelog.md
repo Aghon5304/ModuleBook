@@ -21,9 +21,12 @@ The first stable release.
 
 ### Changed
 
-- Settings are grouped into sections: Getting started, Character sheet (Sections and layout, Data and dice), Ribbon icons, Compendium (Getting content, Import options, Homebrew, Storage and linking).
+- Settings are grouped into sections: Getting started, Character sheet (Sections and layout, Data), Ribbon icons, Compendium (Getting content, Import options, Homebrew, Storage and linking).
 - **Library icon in the ribbon** moved to **Settings → Ribbon icons → 5etools Library**.
-- **d20 roll mode** is now right below **Roll dice on click**.
+
+### Removed
+
+- **Dice rolling on the sheet** — the **Roll dice on click** setting, the **d20 roll mode**, the **Cycle advantage/disadvantage** command, **Cast** buttons, clickable damage dice and **Roll the spent dice for me** in the short rest window. The sheet is a paper one: roll at the table and write the result down. The initiative tracker still rolls initiative and monster HP.
 
 ## 0.9.0 and earlier
 

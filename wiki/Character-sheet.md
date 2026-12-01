@@ -95,8 +95,6 @@ The sheet **doesn't roll dice** — roll at the table and note the result, like 
 
 Calculated for you: ability modifiers, proficiency bonus, saving throws, skills, passive Perception, spell save DC, spell attack.
 
-> Optional: **Settings → Roll dice on click** turns clicks on abilities, skills and attacks into d20 rolls and adds **Cast** buttons. It is off by default and may be removed in a future version.
-
 ## Rests
 
 From the **⋯** menu in the sheet header, or the commands **Short rest (current character)** / **Long rest (current character)**. A long rest shows an **Undo** button for a few seconds.

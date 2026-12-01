@@ -5,7 +5,7 @@
 **Settings → D&D Character Sheet.** Ustawienia są pogrupowane tak:
 
 - [Getting started](#getting-started)
-- [Character sheet](#character-sheet) — Sections and layout · Data and dice
+- [Character sheet](#character-sheet) — Sections and layout · Data
 - [Ribbon icons](#ribbon-icons)
 - [Compendium](#compendium) — Getting content · Import options · Homebrew · Storage and linking
 
@@ -25,12 +25,11 @@
 | Section presets | `fight`, `stats`, `magic`, `party` | nazwane listy sekcji do `show: <nazwa>`. Wybierz zestaw z listy, żeby edytować jego sekcje; **+** tworzy nowy, ikona kosza usuwa. `party` ustala domyślne kolumny tabeli drużyny |
 | Default layout | Full | Full albo Compact (każda sekcja w jednej lub dwóch liniach); blok może to zmienić polem `layout` |
 
-### Data and dice
+### Data
 
 | Ustawienie | Domyślnie | Co robi |
 |---|---|---|
 | Hide sheet state in note properties | wł. | chowa frontmatter `cs` (PW, sloty, monety…) w panelu Properties; dane zostają w notatce |
-| Roll dice on click | wył. | wył. = karta papierowa. Wł.: kliknięcie atrybutu, umiejętności albo ataku rzuca k20, przyciski **Cast** przy czarach, kości obrażeń. Dodaje ustawienie **d20 roll mode** (zaraz pod spodem) i komendę **Cycle advantage/disadvantage** |
 
 ## Ribbon icons
 

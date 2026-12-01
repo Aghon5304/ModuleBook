@@ -38,12 +38,6 @@ Wszystkie komendy są w palecie komend (`Ctrl/Cmd + P`) pod **D&D Character Shee
 | 5etools Library (choose books) | podłączenie danych 5etools i import całych książek |
 | Homebrew creator: spell / item / monster | formularz własnych wpisów |
 
-### Tylko z włączonym „Roll dice on click”
-
-| Komenda | Co robi |
-|---|---|
-| Cycle advantage/disadvantage | zwykły → z przewagą → z utrudnieniem dla rzutów k20 |
-
 ## Ikony na lewym pasku
 
 | Ikona | Otwiera |

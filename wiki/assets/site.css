@@ -19,3 +19,9 @@
 /* Bez ikony przy nazwie strony — w nagłówku i w menu bocznym na telefonie */
 .md-header__button.md-logo,
 .md-nav__button.md-logo { display: none !important; }
+
+/* Wyróżnione „Installation” i „Quick start” na stronie głównej */
+.cs-start { display: flex; flex-wrap: wrap; gap: 0.8rem; margin: 1rem 0 1.5rem; }
+.cs-start p { display: contents; }
+.md-typeset .cs-start .md-button { flex: 1 1 14rem; margin: 0; padding: 0.9rem 1.2rem; text-align: center; font-size: 0.9rem; line-height: 1.4; }
+.md-typeset .cs-start .md-button small { font-weight: normal; opacity: 0.85; }

@@ -5,7 +5,7 @@
 **Settings → D&D Character Sheet.** The settings are grouped like this:
 
 - [Getting started](#getting-started)
-- [Character sheet](#character-sheet) — Sections and layout · Data and dice
+- [Character sheet](#character-sheet) — Sections and layout · Data
 - [Ribbon icons](#ribbon-icons)
 - [Compendium](#compendium) — Getting content · Import options · Homebrew · Storage and linking
 
@@ -25,12 +25,11 @@
 | Section presets | `fight`, `stats`, `magic`, `party` | named section lists for `show: <name>`. Pick a preset from the dropdown to edit its sections; **+** creates a new one, the trash icon deletes it. `party` sets the default party table columns |
 | Default layout | Full | Full or Compact (each section in one or two lines); a block can override it with `layout` |
 
-### Data and dice
+### Data
 
 | Setting | Default | What it does |
 |---|---|---|
 | Hide sheet state in note properties | on | hides the `cs` frontmatter (HP, slots, coins…) in the Properties panel; the data stays in the note |
-| Roll dice on click | off | off = paper sheet. On: clicking an ability, skill or attack rolls a d20, **Cast** buttons next to spells, damage dice. Adds the **d20 roll mode** setting (right below) and the **Cycle advantage/disadvantage** command |
 
 ## Ribbon icons
 

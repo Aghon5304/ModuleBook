@@ -95,8 +95,6 @@ Karta **nie rzuca kośćmi** — rzucasz przy stole i zapisujesz wynik, jak oł�
 
 Liczone za Ciebie: modyfikatory atrybutów, premia z biegłości, rzuty obronne, umiejętności, pasywna Percepcja, ST czarów, premia do ataku czarem.
 
-> Opcjonalnie: **Settings → Roll dice on click** zamienia kliknięcia w atrybuty, umiejętności i ataki na rzuty k20 i dodaje przyciski **Cast**. Domyślnie jest wyłączone i może zniknąć w przyszłej wersji.
-
 ## Odpoczynki
 
 Z menu **⋯** w nagłówku karty albo komendami **Short rest (current character)** / **Long rest (current character)**. Po długim odpoczynku przez kilka sekund widać przycisk **Undo**.

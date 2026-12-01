@@ -1,14 +1,19 @@
 # D&D Character Sheet — Wiki
 
-How to use the plugin, page by page. New here? Start with **[Installation](Installation.md)** and **[Quick start](Quick-start.md)**.
+How to use the plugin, page by page. New here? Start here:
+
+<div class="cs-start" markdown>
+
+[**Installation**<br><small>Get the plugin into your vault</small>](Installation.md){ .md-button .md-button--primary }
+[**Quick start**<br><small>From an empty vault to the first fight</small>](Quick-start.md){ .md-button .md-button--primary }
+
+</div>
 
 <div class="cs-release" data-latest-release markdown>
 
 **Latest release:** [download from GitHub](https://github.com/Aghon5304/ModuleBook/releases/latest) — `main.js`, `manifest.json`, `styles.css`.
 
 </div>
-
-Documentation website: <https://aghon5304.github.io/ModuleBook/> (search, dark mode). The pages are written in the `wiki/` folder of the repository's `wiki` branch.
 
 ## Pages
 

@@ -19,9 +19,12 @@ Pierwsza stabilna wersja.
 
 ### Zmienione
 
-- Ustawienia są pogrupowane w sekcje: Getting started, Character sheet (Sections and layout, Data and dice), Ribbon icons, Compendium (Getting content, Import options, Homebrew, Storage and linking).
+- Ustawienia są pogrupowane w sekcje: Getting started, Character sheet (Sections and layout, Data), Ribbon icons, Compendium (Getting content, Import options, Homebrew, Storage and linking).
 - **Library icon in the ribbon** przeniesione do **Settings → Ribbon icons → 5etools Library**.
-- **d20 roll mode** jest teraz zaraz pod **Roll dice on click**.
+
+### Usunięte
+
+- **Rzuty kośćmi na karcie** — ustawienie **Roll dice on click**, **d20 roll mode**, komenda **Cycle advantage/disadvantage**, przyciski **Cast**, klikalne kości obrażeń i **Roll the spent dice for me** w oknie krótkiego odpoczynku. Karta jest papierowa: rzucasz przy stole i zapisujesz wynik. Tracker inicjatywy dalej rzuca inicjatywę i PW potworów.
 
 ## 0.9.0 i wcześniejsze
 

@@ -38,12 +38,6 @@ All commands are in the command palette (`Ctrl/Cmd + P`) under **D&D Character S
 | 5etools Library (choose books) | connect 5etools data and import whole books |
 | Homebrew creator: spell / item / monster | form for your own entries |
 
-### Only with "Roll dice on click" enabled
-
-| Command | What it does |
-|---|---|
-| Cycle advantage/disadvantage | normal → advantage → disadvantage for d20 rolls |
-
 ## Ribbon icons (left sidebar)
 
 | Icon | Opens |
