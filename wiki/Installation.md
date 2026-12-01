@@ -9,6 +9,14 @@
 
 Requires Obsidian **1.7.2** or newer. Works on **desktop and mobile**.
 
+## Updating
+
+1. Download `main.js`, `manifest.json` and `styles.css` from the **[latest release](https://github.com/Aghon5304/ModuleBook/releases/latest)**.
+2. Replace the old files in `.obsidian/plugins/dnd-character-sheet/` (overwrite them).
+3. Reload the plugin: **Settings → Community plugins** → turn **D&D Character Sheet** off and on again (or restart Obsidian).
+
+Your characters and settings stay: characters live in your notes, settings in `data.json` in the same plugin folder — don't delete that file. What's new: [Changelog](Changelog.md).
+
 ## Building from source
 
 ```bash

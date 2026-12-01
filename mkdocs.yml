@@ -14,7 +14,6 @@ use_directory_urls: false
 theme:
   name: material
   icon:
-    logo: material/sword-cross
     repo: fontawesome/brands/github
   palette:
     - media: "(prefers-color-scheme: light)"
@@ -28,8 +27,6 @@ theme:
       accent: amber
       toggle: { icon: material/weather-sunny, name: Light mode }
   features:
-    - navigation.instant
-    - navigation.instant.progress
     - navigation.tracking
     - navigation.sections
     - navigation.top
@@ -60,6 +57,43 @@ nav:
       - Settings: Settings.md
       - Character block reference: Character-block-reference.md
       - Troubleshooting: Troubleshooting.md
+  - Changelog: Changelog.md
+
+plugins:
+  - search
+  # Tłumaczenia: Strona.md (angielski, domyślny) + Strona.pl.md (polski) → /ModuleBook/ i /ModuleBook/pl/
+  - i18n:
+      docs_structure: suffix
+      fallback_to_default: true
+      languages:
+        - locale: en
+          default: true
+          name: English
+          build: true
+        - locale: pl
+          name: Polski
+          build: true
+          site_description: Papierowa karta postaci D&D 5e dla Obsidiana — dokumentacja
+          nav_translations:
+            Home: Strona główna
+            Getting started: Na początek
+            Installation: Instalacja
+            Quick start: Szybki start
+            Using the sheet: Korzystanie z karty
+            Character sheet: Karta postaci
+            Formulas: Formuły
+            Sheet layout: Układ karty
+            Panels and party: Panele i drużyna
+            Compendium and tools: Kompendium i narzędzia
+            Compendium: Kompendium
+            Spell browser: Przeglądarka czarów
+            Initiative tracker: Tracker inicjatywy
+            Reference: Dokumentacja techniczna
+            Commands: Komendy
+            Settings: Ustawienia
+            Character block reference: Pola bloku character
+            Troubleshooting: Rozwiązywanie problemów
+            Changelog: Lista zmian
 
 markdown_extensions:
   - tables

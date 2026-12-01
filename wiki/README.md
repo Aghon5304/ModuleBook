@@ -27,6 +27,7 @@ Documentation website: <https://aghon5304.github.io/ModuleBook/> (search, dark m
 | [Settings](Settings.md) | Every option in the settings tab |
 | [Character block reference](Character-block-reference.md) | All fields of the ` ```character ` block and of the saved state |
 | [Troubleshooting](Troubleshooting.md) | Common problems and answers |
+| [Changelog](Changelog.md) | What's new in each version |
 
 ## The idea in one paragraph
 
@@ -44,4 +45,4 @@ The sheet works like a **paper one**: you roll dice at the table and note the re
 
 ---
 
-*This documentation follows the latest release — its version is shown in the card at the top of this page.*
+*This documentation follows the latest release — its version is shown in the card at the top of this page. Changes in each version: [Changelog](Changelog.md).*

@@ -16,3 +16,4 @@
 | **D&D Beyond** | Not supported — it has no public API. |
 | **Where is my data?** | Fixed data in the ` ```character ` block, play state in the frontmatter under `cs`. Both stay in your note. See [Character block reference](Character-block-reference.md). |
 | **Notes from older versions** (Polish markers and headings) | They keep working; **Update** converts them to the current format. |
+| **How do I update the plugin?** | Download the three files from the [latest release](https://github.com/Aghon5304/ModuleBook/releases/latest) and replace them in `.obsidian/plugins/dnd-character-sheet/` — see [Installation](Installation.md#updating). |

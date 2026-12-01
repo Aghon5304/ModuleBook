@@ -15,3 +15,7 @@
 
 /* „More details” w Quick start */
 .md-typeset details.cs-more { margin: 0.5rem 0 1rem; }
+
+/* Bez ikony przy nazwie strony — w nagłówku i w menu bocznym na telefonie */
+.md-header__button.md-logo,
+.md-nav__button.md-logo { display: none !important; }
