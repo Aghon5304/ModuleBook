@@ -1,6 +1,5 @@
 export type Ability = "str" | "dex" | "con" | "int" | "wis" | "cha";
 
-export type RollMode = "normal" | "adv" | "dis";
 
 /** Rodzaj odpoczynku. Długi odnawia też wszystko, co odnawia krótki. */
 export type RestKind = "short" | "long";
@@ -184,7 +183,6 @@ export interface SheetSettings {
 	defaultSections: string[];
 	presets: Record<string, string[]>;
 	layout: "full" | "compact";
-	rolls: boolean; // rzuty kośćmi po kliknięciu (domyślnie wyłączone — karta „papierowa”)
 	hideState: boolean; // chowa właściwość `cs` (stan karty) w panelu Właściwości notatki
 }
 
@@ -193,7 +191,6 @@ export interface PluginSettings {
 	/** Ikony pluginu na lewym pasku (Biblioteka 5etools ma własne `compendium.library.ribbon`). */
 	ribbon: { character: boolean; initiative: boolean };
 	sheet: SheetSettings;
-	rollMode: RollMode;
 	encounter: Encounter;
 	compendium: CompendiumSettings;
 }
@@ -215,10 +212,8 @@ export const DEFAULT_SETTINGS: PluginSettings = {
 			party: ["header", "ac", "hp", "passive", "conditions"],
 		},
 		layout: "full",
-		rolls: false,
 		hideState: true,
 	},
-	rollMode: "normal",
 	encounter: { round: 1, activeId: null, combatants: [] },
 	compendium: {
 		folder: "Assets/5etools",

@@ -1,8 +1,7 @@
-import { ABILITIES, ABILITY_LABELS, ROLL_MODE_LABELS, SKILLS, currentHp, cycleSkill, fmt, hitDiceTotal, hitDieType, initiativeBonus, maxHp, toggleSave } from "../rules";
+import { ABILITIES, ABILITY_LABELS, SKILLS, currentHp, cycleSkill, fmt, hitDiceTotal, hitDieType, initiativeBonus, maxHp, toggleSave } from "../rules";
 import type { SheetCtx } from "./context";
 import type { SectionDef } from "./types";
 
-export const EVENT_ROLL_MODE = "dnd-cs:roll-mode";
 
 export const skillBonus = (c: SheetCtx, key: string) => {
 	const s = SKILLS[key];
@@ -40,17 +39,6 @@ export const header: SectionDef = {
 		if (c.o.showTitle) titles.createDiv({ text: c.name, cls: "cs-name" });
 		if (subtitle(c)) c.markdown(subtitleLinks(c), titles.createDiv({ cls: "cs-subtitle cs-inline-md" }));
 		const actions = head.createDiv({ cls: "cs-actions" });
-		if (c.rolls) {
-			const modeBtn = actions.createEl("button", { cls: "cs-btn" });
-			const update = () => {
-				const mode = c.plugin.settings.rollMode;
-				modeBtn.setText(ROLL_MODE_LABELS[mode]);
-				modeBtn.toggleClass("mod-cta", mode !== "normal");
-			};
-			update();
-			c.on(modeBtn, "click", () => c.plugin.cycleRollMode());
-			c.o.component.registerEvent(c.app.workspace.on(EVENT_ROLL_MODE as "quit", update));
-		}
 		// Jedno menu „⋯” zamiast rzędu przycisków — karta ma wyglądać jak kartka, nie jak pasek narzędzi
 		const menu = c.rowMenu(actions, [
 			{ title: "Edit character", icon: "pencil", run: () => c.edit() },
@@ -156,7 +144,7 @@ export const combat: SectionDef = {
 		hpBox.createDiv({ text: "HP", cls: "cs-label" });
 		c.box(grid, "Speed", String(d.speed ?? "30 ft."));
 		const init = initiativeBonus(d);
-		c.rollable(c.box(grid, "Initiative", fmt(init)), "Initiative", init);
+		c.box(grid, "Initiative", fmt(init));
 		c.box(grid, "Proficiency", fmt(c.prof));
 		c.box(grid, "Passive Perception", String(passivePerception(c)));
 
@@ -249,8 +237,7 @@ export const abilities: SectionDef = {
 		for (const a of ABILITIES) {
 			const cell = grid.createDiv({ cls: "cs-ability" });
 			cell.createDiv({ text: ABILITY_LABELS[a], cls: "cs-label" });
-			const modEl = cell.createDiv({ text: fmt(c.mods[a]), cls: "cs-mod" });
-			c.rollable(modEl, `${ABILITY_LABELS[a]} check`, c.mods[a]);
+			cell.createDiv({ text: fmt(c.mods[a]), cls: "cs-mod" });
 			const score = Array.isArray(scores) ? scores[ABILITIES.indexOf(a)] : scores?.[a];
 			cell.createDiv({ text: String(score ?? 10), cls: "cs-score" });
 			const save = c.mods[a] + (saves.has(a) ? c.prof : 0);
@@ -258,8 +245,7 @@ export const abilities: SectionDef = {
 			const dot = saveEl.createSpan({ text: saves.has(a) ? "●" : "○", cls: "cs-dot" });
 			dot.setAttr("title", "Saving throw proficiency — click to change");
 			c.on(dot, "click", () => c.updateData((d) => toggleSave(d, a)));
-			const sv = saveEl.createSpan({ text: ` save ${fmt(save)}` });
-			c.rollable(sv, `${ABILITY_LABELS[a]} save`, save);
+			saveEl.createSpan({ text: ` save ${fmt(save)}` });
 		}
 	},
 	compact(el, c) {
@@ -277,7 +263,7 @@ export const saves: SectionDef = {
 		const saves = new Set(c.data.saves ?? []);
 		for (const a of ABILITIES) {
 			const bonus = c.mods[a] + (saves.has(a) ? c.prof : 0);
-			c.profRow(el, ABILITY_LABELS[a], bonus, saves.has(a) ? 1 : 0, () => c.updateData((d) => toggleSave(d, a)), `${ABILITY_LABELS[a]} save`);
+			c.profRow(el, ABILITY_LABELS[a], bonus, saves.has(a) ? 1 : 0, () => c.updateData((d) => toggleSave(d, a)));
 		}
 	},
 	compact(el, c) {
@@ -304,7 +290,7 @@ export const skills: SectionDef = {
 		const list = el.createDiv({ cls: "cs-skill-list" });
 		for (const [key, s] of skillList(c, false)) {
 			const { level, bonus } = skillBonus(c, key);
-			c.profRow(list, `${s.label} (${ABILITY_LABELS[s.ability]})`, bonus, level, () => c.updateData((d) => cycleSkill(d, key)), s.label);
+			c.profRow(list, `${s.label} (${ABILITY_LABELS[s.ability]})`, bonus, level, () => c.updateData((d) => cycleSkill(d, key)));
 		}
 	},
 	compact(el, c) {

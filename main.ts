@@ -14,8 +14,8 @@ import { GuideModal } from "./src/guide-modal";
 import { NewCharacterModal, ShortRestModal } from "./src/modals";
 import { blankCharacterYaml } from "./src/new-character";
 import { CharacterSheetSettingTab } from "./src/settings-tab";
-import { ROLL_MODE_LABELS, abilityMods, cleanCharacter, d20, fmt, hitDiceTotal, hitDieType, nextRollMode } from "./src/rules";
-import { EVENT_ROLL_MODE, HOVER_SOURCE, noticeWithUndo } from "./src/sections";
+import { abilityMods, cleanCharacter, hitDiceTotal, hitDieType } from "./src/rules";
+import { HOVER_SOURCE, noticeWithUndo } from "./src/sections";
 import { CharacterStore, parseCharacter } from "./src/store";
 import { TemplateNotes } from "./src/template-notes";
 import { TemplateSuggest } from "./src/template-suggest";
@@ -25,8 +25,6 @@ import { migratePresets } from "./src/view-config";
 import { CharacterView, VIEW_CHARACTER } from "./src/views/character-view";
 import { InitiativeView, VIEW_INITIATIVE } from "./src/views/initiative-view";
 import { SpellBrowserView, VIEW_SPELLS } from "./src/views/spell-browser-view";
-
-const DICE_ROLLER_ID = "obsidian-dice-roller";
 
 const TEMPLATE = `\`\`\`character
 name: Mira of the Vale
@@ -202,16 +200,6 @@ export default class CharacterSheetPlugin extends Plugin {
 		this.addCommand({ id: "homebrew-spell", name: "Homebrew creator: spell", callback: () => new HomebrewModal(this, "spell").open() });
 		this.addCommand({ id: "homebrew-item", name: "Homebrew creator: item", callback: () => new HomebrewModal(this, "item").open() });
 		this.addCommand({ id: "homebrew-monster", name: "Homebrew creator: monster", callback: () => new HomebrewModal(this, "monster").open() });
-		this.addCommand({
-			id: "cycle-roll-mode",
-			name: "Cycle advantage/disadvantage",
-			// Tylko przy włączonych rzutach — na „papierowej” karcie komenda nic by nie robiła
-			checkCallback: (checking) => {
-				if (!this.settings.sheet.rolls) return false;
-				if (!checking) void this.cycleRollMode();
-				return true;
-			},
-		});
 
 		// Zmiana nazwy lub usunięcie notatek postaci
 		this.registerEvent(
@@ -247,6 +235,9 @@ export default class CharacterSheetPlugin extends Plugin {
 
 	async loadSettings() {
 		const saved = ((await this.loadData()) ?? {}) as Partial<PluginSettings>;
+		// Rzuty kośćmi usunięte w 1.0.0 — stare klucze nie wracają do data.json
+		delete (saved as Record<string, unknown>).rollMode;
+		if (saved.sheet) delete (saved.sheet as unknown as Record<string, unknown>).rolls;
 		const defaults = structuredClone(DEFAULT_SETTINGS);
 		const comp = saved.compendium;
 		this.settings = {
@@ -372,26 +363,6 @@ export default class CharacterSheetPlugin extends Plugin {
 		this.compendium.trigger("changed");
 	}
 
-	/* ---------- rzuty ---------- */
-
-	roll(label: string, bonus: number) {
-		const r = d20(this.settings.rollMode);
-		const tag = r.value === 20 ? " — CRITICAL!" : r.value === 1 ? " — natural 1!" : "";
-		new Notice(`${label}: ${r.value + bonus}  (${r.detail} ${fmt(bonus)})${tag}`);
-	}
-
-	async cycleRollMode() {
-		this.settings.rollMode = nextRollMode(this.settings.rollMode);
-		await this.saveSettings();
-		this.app.workspace.trigger(EVENT_ROLL_MODE);
-		new Notice(`Roll mode: ${ROLL_MODE_LABELS[this.settings.rollMode]}`);
-	}
-
-	diceRollerEnabled(): boolean {
-		const plugins = (this.app as unknown as { plugins?: { enabledPlugins?: Set<string> } }).plugins;
-		return !!plugins?.enabledPlugins?.has(DICE_ROLLER_ID);
-	}
-
 	/* ---------- panele ---------- */
 
 	async openView(type: string) {
@@ -453,7 +424,6 @@ export default class CharacterSheetPlugin extends Plugin {
 				hitDiceTotal: total,
 				die: hitDieType(data),
 				conMod: abilityMods(data).con,
-				rolls: this.settings.sheet.rolls,
 			},
 			async (input) => {
 				const spent = await this.store.shortRest(file, data, input);

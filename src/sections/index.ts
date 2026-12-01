@@ -9,7 +9,6 @@ import type { SectionDef } from "./types";
 
 export { HOVER_SOURCE, SheetCtx, keepFocus, noticeWithUndo } from "./context";
 export type { SheetOptions } from "./context";
-export { EVENT_ROLL_MODE } from "./core";
 
 /** Rejestr sekcji: id → definicja. Kolejność na karcie wynika z konfiguracji, nie z tego obiektu. */
 export const SECTIONS: Record<string, SectionDef> = Object.fromEntries(

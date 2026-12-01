@@ -139,9 +139,8 @@
 .cs-skill-list .cs-row { break-inside: avoid; }
 
 /* ---------- Kości i formuły ---------- */
-.cs-formula { text-decoration: underline dotted; }
 .cs-formula-plain { font-variant-numeric: tabular-nums; }
-.cs-dice p, .cs-notes > p:first-child { margin: 0; display: inline; }
+.cs-notes > p:first-child { margin: 0; display: inline; }
 .cs-tpl { text-decoration: underline dotted var(--text-faint); text-underline-offset: 3px; cursor: help; }
 .cs-tpl-formula {
 	font-family: var(--font-monospace); font-size: 0.9em; color: var(--text-muted);

@@ -1,5 +1,4 @@
 import { App, FuzzySuggestModal, Modal, Notice, Setting, TFile } from "obsidian";
-import type { TextComponent } from "obsidian";
 import type { CompendiumHit } from "./compendium/index";
 import type { MonsterInput } from "./encounter";
 import { fmt } from "./rules";
@@ -157,7 +156,6 @@ export interface ShortRestInfo {
 	hitDiceTotal: number;
 	die?: number; // rodzaj kości wytrzymałości (8 dla k8)
 	conMod: number;
-	rolls: boolean; // włączone rzuty kośćmi — wtedy jest przycisk „Rzuć za mnie”
 }
 
 /**
@@ -186,8 +184,6 @@ export class ShortRestModal extends Modal {
 			const n = parseInt(v, 10);
 			return Number.isNaN(n) ? 0 : n;
 		};
-		let healedText: TextComponent | null = null;
-
 		new Setting(contentEl)
 			.setName("Hit Dice spent")
 			.setDesc(`${info.hitDiceLeft} of ${info.hitDiceTotal} left.`)
@@ -198,32 +194,14 @@ export class ShortRestModal extends Modal {
 				t.setPlaceholder("0").onChange((v) => (this.input.hitDice = Math.max(0, Math.min(info.hitDiceLeft, toInt(v)))));
 			});
 
-		const healed = new Setting(contentEl)
+		new Setting(contentEl)
 			.setName("HP regained")
 			.setDesc("Capped at your maximum. Leave empty for no healing.")
 			.addText((t) => {
-				healedText = t;
 				t.inputEl.type = "number";
 				t.inputEl.min = "0";
 				t.setPlaceholder("0").onChange((v) => (this.input.healed = Math.max(0, toInt(v))));
 			});
-		if (info.rolls && info.die) {
-			const die = info.die;
-			healed.addExtraButton((b) =>
-				b
-					.setIcon("dice")
-					.setTooltip("Roll the spent dice for me")
-					.onClick(() => {
-						if (!this.input.hitDice) return void new Notice("First enter how many dice you spend.");
-						const rolls = Array.from({ length: this.input.hitDice }, () => 1 + Math.floor(Math.random() * die));
-						const total = rolls.reduce((s, r) => s + Math.max(0, r + info.conMod), 0);
-						this.input.healed = total;
-						healedText?.setValue(String(total));
-						new Notice(`Hit Dice: [${rolls.join(", ")}] ${fmt(info.conMod)} per die = ${total} HP`);
-					})
-			);
-		}
-
 		contentEl.createDiv({
 			cls: "cs-settings-info",
 			text: "Recharges: features and feats with recharge: short, custom counters with recharge: short, and spell slots with spellcasting.recharge: short.",

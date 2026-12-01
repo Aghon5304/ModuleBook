@@ -1,4 +1,3 @@
-import { Notice } from "obsidian";
 import { ABILITY_LABELS, fmt, normalizeSpell, spellKey } from "../rules";
 import type { Spell } from "../types";
 import type { RowAction, SheetCtx } from "./context";
@@ -69,7 +68,7 @@ export const spellcasting: SectionDef = {
 			c.chip(chips, "Ability", ABILITY_LABELS[sc.ability]);
 			c.chip(chips, "Save DC", String(8 + c.prof + mod));
 			const atk = c.prof + mod;
-			c.rollable(c.chip(chips, "Spell attack", fmt(atk)), "Spell attack", atk);
+			c.chip(chips, "Spell attack", fmt(atk));
 			const prep = spellRows(c, true).filter((r) => r.lvl > 0 && r.prepared).length;
 			c.chip(chips, "Prepared", String(prep));
 		}
@@ -113,20 +112,6 @@ async function togglePrepared(c: SheetCtx, key: string) {
 		else set.add(key);
 		s.prepared = [...set];
 	});
-}
-
-/** Zużywa najniższy wolny slot na poziomie czaru lub wyższym (tylko przy włączonych rzutach). */
-async function castSpell(c: SheetCtx, r: SpellRow) {
-	if (!r.prepared) return void new Notice(`${r.key} is not prepared.`);
-	let lvl = 0;
-	for (let l = r.lvl; l <= 9; l++)
-		if (slotMax(c, l) - slotUsed(c, l) > 0) {
-			lvl = l;
-			break;
-		}
-	if (!lvl) return void new Notice(`No free spell slots of level ${r.lvl} or higher.`);
-	await c.updateState((s) => void (s.slots_used = { ...(s.slots_used ?? {}), [String(lvl)]: (s.slots_used?.[String(lvl)] ?? 0) + 1 }));
-	new Notice(`Cast: ${r.key}${lvl > r.lvl ? ` (upcast to level ${lvl})` : ` (level ${lvl} slot)`}${r.sp.concentration ? " — remember concentration" : ""}`);
 }
 
 /** Menu „⋯” przy czarze: zawsze przygotowany, edycja, usunięcie (z „Undo”). */
@@ -199,11 +184,7 @@ export const spells: SectionDef = {
 				const meta = [r.sp.school, r.sp.time, r.sp.range].filter(Boolean).join(" · ");
 				if (meta) main.createDiv({ text: meta, cls: "cs-spell-meta" });
 				const right = row.createDiv({ cls: "cs-spell-actions" });
-				if (r.sp.damage) c.dice(right.createSpan(), r.sp.damage, `${r.key} — roll`);
-				if (c.rolls && r.lvl > 0) {
-					const cast = right.createEl("button", { text: "Cast", cls: "cs-btn cs-btn-small" });
-					c.on(cast, "click", () => castSpell(c, r));
-				}
+				if (r.sp.damage) c.dice(right.createSpan(), r.sp.damage);
 				c.rowMenu(right, spellActions(c, r), row);
 			}
 		}

@@ -5,7 +5,7 @@ Własny plugin: modułowa karta postaci D&D 5e w notatkach Obsidiana + kompendiu
 ## Założenia (od autora — trzymaj się ich)
 
 - **Karta ma przypominać papierową.** Żadnej automatyzacji rzutów kośćmi. Edycje „ołówkiem”: wpisywane PW, checkboxy (sloty, przygotowanie, kości wytrzymałości, rzuty przeciw śmierci, użycia zdolności), pola tekstowe.
-  - W 0.6.0 kod rzutów jeszcze istnieje za przełącznikiem `settings.sheet.rolls` (domyślnie wyłączony). Kierunek: usunąć go całkiem — zapytaj autora przed usunięciem.
+  - Rzuty kośćmi na karcie usunięte w 1.0.0 (ustawienie „Roll dice on click”, tryb k20, przyciski „Cast”). Losowanie zostało tylko w trackerze inicjatywy (inicjatywa, PW potworów — `rollFormula`).
 - **Karta ma pasować do notatek i być modułowa:** sekcje do wyboru, ukrywania i rozkładania po notatce, własne pola. Wygląd na zmiennych motywu Obsidiana, bez własnych czcionek i ciężkich ramek.
 - Karta ma zawierać m.in. ekwipunek, spellistę, cechy, umiejętności, atuty.
 - Autor sam aktualizuje notatki i kod, gdy zmieniają się założenia — przed większą zmianą sprawdź `docs/` (folderu nie ma w repozytorium — zapytaj autora o notatki).
@@ -32,7 +32,7 @@ Własny plugin: modułowa karta postaci D&D 5e w notatkach Obsidiana + kompendiu
 | `src/context-menu.ts` | prawy przycisk: w edytorze nowa postać / widok `cs` / widok zestawu w miejscu kursora, na folderze nowa postać |
 | `src/compendium/` | źródła (Open5e, D&D 5e API, pliki JSON/5etools), Biblioteka 5etools (`fivetools-library.ts` + `library-modal.ts`: pełny `data/` z URL/ZIP/folderu → wybór książek → podgląd → import), opcje postaci z 5etools (`fivetools-options.ts`: pochodzenia, rasy/podrasy, atuty, klasy z podklasami), import pojedynczych wpisów (`single-import-modal.ts`: `FiveToolsLibrary.browse` + `plan({ pick })` albo `open5eSearch`/`open5eEntry`), zapis notatek i obrazów, indeks, kreator homebrew, podpowiedzi w edytorze |
 | `src/spell-filter.ts`, `src/views/spell-browser-view.ts` | przeglądarka czarów: filtry (**czysty TS**) i panel boczny (opis po kliknięciu, „+” dodaje czar do postaci) |
-| `src/settings-tab.ts` | zakładka ustawień: Getting started, Character sheet (Sections and layout, Data and dice), Ribbon icons, Compendium (Getting content, Import options, Homebrew, Storage and linking) |
+| `src/settings-tab.ts` | zakładka ustawień: Getting started, Character sheet (Sections and layout, Data), Ribbon icons, Compendium (Getting content, Import options, Homebrew, Storage and linking) |
 | `src/guide-modal.ts` | przewodnik „Getting started” (historia krok po kroku, linki do witryny: `DOCS_URL`, `docsUrl`) — treść trzymaj zgodną z `wiki/Quick-start.md` na gałęzi `wiki` |
 | `README.md` | krótki opis po angielsku + linki do witryny z dokumentacją |
 | `.github/workflows/release.yml`, `.github/release-notes.md` | testy, build, GitHub Release z `main.js`, `manifest.json`, `styles.css`; notatki = sekcja wersji z `wiki/Changelog.md` (gałąź `wiki`) + instrukcja instalacji i aktualizacji z `release-notes.md` |

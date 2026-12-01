@@ -1,4 +1,4 @@
-import type { Ability, Attack, CharacterData, CharacterState, Feature, InventoryItem, RestKind, RollMode, ShortRestInput, Spell } from "./types";
+import type { Ability, Attack, CharacterData, CharacterState, Feature, InventoryItem, RestKind, ShortRestInput, Spell } from "./types";
 
 export const ABILITIES: Ability[] = ["str", "dex", "con", "int", "wis", "cha"];
 
@@ -180,22 +180,6 @@ export function rollFormula(formula: string): { total: number; detail: string } 
 	const total = rolls.reduce((s, r) => s + r, 0) + flat;
 	return { total, detail: `[${rolls.join(", ")}]${flat ? ` ${fmt(flat)}` : ""}` };
 }
-
-export function d20(mode: RollMode): { value: number; detail: string } {
-	const a = 1 + Math.floor(Math.random() * 20);
-	if (mode === "normal") return { value: a, detail: `d20=${a}` };
-	const b = 1 + Math.floor(Math.random() * 20);
-	const value = mode === "adv" ? Math.max(a, b) : Math.min(a, b);
-	return { value, detail: `${mode === "adv" ? "advantage" : "disadvantage"} [${a}, ${b}]` };
-}
-
-export const ROLL_MODE_LABELS: Record<RollMode, string> = {
-	normal: "Normal roll",
-	adv: "Advantage",
-	dis: "Disadvantage",
-};
-
-export const nextRollMode = (m: RollMode): RollMode => (m === "normal" ? "adv" : m === "adv" ? "dis" : "normal");
 
 /** Kolejny stan biegłości: brak → biegłość → expertise → brak. */
 export function cycleSkill(data: CharacterData, key: string): CharacterData {

@@ -34,9 +34,8 @@ export const attacks: SectionDef = {
 			const { hit, error } = toHit(c, a);
 			const hitCell = tr.createEl("td", { text: fmt(hit), cls: "cs-strong" });
 			if (error) c.numError(hitCell, a.bonus, error);
-			c.rollable(hitCell, `${a.name} — to hit`, hit);
 			const dmg = tr.createEl("td");
-			if (a.damage) c.dice(dmg, c.t(a.damage), `${a.name} — damage`);
+			if (a.damage) c.dice(dmg, c.t(a.damage));
 			c.rowMenu(tr.createEl("td", { cls: "cs-row-menu-cell" }), [
 				{ title: "Edit attacks", icon: "pencil", run: () => c.edit() },
 				{ title: `Remove ${a.name}`, icon: "trash-2", warning: true, run: () => c.changeWithUndo(`Removed attack: ${a.name}.`, (d) => ({ ...d, attacks: (d.attacks ?? []).filter((_, i) => i !== index) })) },

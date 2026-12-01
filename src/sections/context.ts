@@ -1,7 +1,7 @@
 import { Component, HoverParent, Keymap, MarkdownRenderer, Menu, Notice, TFile, setIcon } from "obsidian";
 import type CharacterSheetPlugin from "../../main";
 import { CompendiumPickModal } from "../compendium/pick-modal";
-import { abilityMods, addItem, addSpell, fmt, proficiencyBonus, rollFormula, spellKey } from "../rules";
+import { abilityMods, addItem, addSpell, fmt, proficiencyBonus, spellKey } from "../rules";
 import { LITERAL_OPEN, renderTemplate, templateNumber, templateVars } from "../template";
 import type { TemplateVars } from "../template";
 import type { Ability, CharacterData, CharacterState, Spell } from "../types";
@@ -111,9 +111,6 @@ export class SheetCtx {
 	}
 	get compact() {
 		return this.o.layout === "compact";
-	}
-	get rolls() {
-		return this.o.plugin.settings.sheet.rolls;
 	}
 	get name() {
 		return this.o.data.name ?? this.o.file.basename;
@@ -237,14 +234,6 @@ export class SheetCtx {
 		return btn;
 	}
 
-	/** Kliknięcie rzuca k20 — tylko gdy rzuty są włączone w ustawieniach. */
-	rollable(el: HTMLElement, label: string, bonus: number) {
-		if (!this.rolls) return;
-		el.addClass("cs-clickable");
-		el.setAttr("title", "Click to roll");
-		this.on(el, "click", () => this.plugin.roll(label, bonus));
-	}
-
 	/** Markdown na karcie — formuły {{ }} liczą się dla tej postaci. */
 	markdown(text: string, el: HTMLElement) {
 		MarkdownRenderer.render(this.app, this.md(text), el, this.file.path, this.o.component);
@@ -314,8 +303,8 @@ export class SheetCtx {
 		return wrap;
 	}
 
-	/** Wiersz z kropką biegłości: kropka zmienia biegłość, a przy włączonych rzutach wiersz rzuca k20. */
-	profRow(parent: HTMLElement, label: string, bonus: number, level: number, onToggle: () => unknown, rollLabel: string) {
+	/** Wiersz z kropką biegłości: kliknięcie kropki zmienia biegłość. */
+	profRow(parent: HTMLElement, label: string, bonus: number, level: number, onToggle: () => unknown) {
 		const el = parent.createDiv({ cls: "cs-row" });
 		const dot = el.createSpan({ text: level === 2 ? "◆" : level === 1 ? "●" : "○", cls: "cs-dot" });
 		dot.setAttr("title", "Click to change proficiency");
@@ -325,26 +314,12 @@ export class SheetCtx {
 			evt.stopPropagation();
 			onToggle();
 		});
-		this.rollable(el, rollLabel, bonus);
 		return el;
 	}
 
-	/** Formuła kości: przy włączonych rzutach — Dice Roller albo wbudowany rzut; inaczej zwykły tekst. */
-	dice(cell: HTMLElement, formula: string, label: string) {
-		if (!this.rolls) {
-			cell.createSpan({ text: formula, cls: "cs-formula-plain" });
-			return;
-		}
-		if (this.plugin.diceRollerEnabled()) {
-			MarkdownRenderer.render(this.app, `\`dice: ${formula}\``, cell, this.file.path, this.o.component);
-			cell.addClass("cs-dice");
-			return;
-		}
-		const span = cell.createSpan({ text: formula, cls: "cs-clickable cs-formula" });
-		this.on(span, "click", () => {
-			const r = rollFormula(formula);
-			new Notice(r ? `${label}: ${r.total}  ${r.detail}` : `Cannot parse the formula: ${formula}`);
-		});
+	/** Formuła kości jako zwykły tekst — karta nie rzuca kośćmi (rzucasz przy stole). */
+	dice(cell: HTMLElement, formula: string) {
+		cell.createSpan({ text: formula, cls: "cs-formula-plain" });
 	}
 
 	/* ---------- kompendium ---------- */

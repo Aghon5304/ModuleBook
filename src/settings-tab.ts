@@ -212,25 +212,6 @@ export class CharacterSheetSettingTab extends PluginSettingTab {
 			);
 	}
 
-	/** Tryb rzutu d20 — tylko przy włączonych rzutach. */
-	private rollModeSetting(el: HTMLElement) {
-		if (!this.plugin.settings.sheet.rolls) return;
-		new Setting(el)
-			.setName("d20 roll mode")
-			.addDropdown((d) =>
-				d
-					.addOption("normal", "Normal roll")
-					.addOption("adv", "Advantage")
-					.addOption("dis", "Disadvantage")
-					.setValue(this.plugin.settings.rollMode)
-					.onChange(async (v) => {
-						this.plugin.settings.rollMode = v as "normal" | "adv" | "dis";
-						await this.plugin.saveSettings();
-						this.plugin.app.workspace.trigger("dnd-cs:roll-mode");
-					})
-			);
-	}
-
 	/** Przewodnik i wiki na górze ustawień. */
 	private guideSettings(el: HTMLElement) {
 		new Setting(el).setName("Getting started").setHeading();
@@ -381,7 +362,7 @@ export class CharacterSheetSettingTab extends PluginSettingTab {
 					})
 			);
 
-		subheading(el, "Data and dice");
+		subheading(el, "Data");
 		new Setting(el)
 			.setName("Hide sheet state in note properties")
 			.setDesc("HP, spell slots, coins and other changes made on the sheet are stored in the note frontmatter (key cs). This option hides them in the Properties panel — the data stays in the note and is visible in source mode and Dataview.")
@@ -392,17 +373,5 @@ export class CharacterSheetSettingTab extends PluginSettingTab {
 					this.plugin.updateStateVisibility();
 				})
 			);
-
-		new Setting(el)
-			.setName("Roll dice on click")
-			.setDesc("Off = a \"paper\" sheet: values only, edited like with a pencil (HP, slots, checkboxes). On: clicking an ability, skill or attack rolls a d20, a \"Cast\" button next to spells, damage dice.")
-			.addToggle((t) =>
-				t.setValue(sh.rolls).onChange(async (v) => {
-					sh.rolls = v;
-					await save();
-					this.display();
-				})
-			);
-		this.rollModeSetting(el);
 	}
 }
