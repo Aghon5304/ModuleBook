@@ -1,6 +1,6 @@
 # Compendium
 
-[← Wiki home](Home.md)
+[← Wiki home](README.md)
 
 - [How it works](#how-it-works)
 - [Free content (SRD)](#free-content-srd)

@@ -1,6 +1,6 @@
 # Spell browser
 
-[← Wiki home](Home.md)
+[← Wiki home](README.md)
 
 A side panel with every spell in your [compendium](Compendium.md). Open it with **Browse spells** under a character's spell list, or the command **Spell browser (search and filter spells)**.
 

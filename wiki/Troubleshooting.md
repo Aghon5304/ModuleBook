@@ -1,6 +1,6 @@
 # Troubleshooting
 
-[← Wiki home](Home.md)
+[← Wiki home](README.md)
 
 | Problem | Answer |
 |---|---|

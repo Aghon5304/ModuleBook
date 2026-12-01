@@ -2,7 +2,7 @@
 
 A D&D 5e character sheet right inside your notes that works like a paper one: you write in HP, tick off spell slots and feature uses, and modifiers, DCs and skills calculate themselves.
 
-📖 **Full documentation: [the wiki](wiki/Home.md).**
+📖 **Full documentation: [the wiki](wiki/README.md).**
 
 ## Features
 

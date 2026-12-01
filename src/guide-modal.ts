@@ -5,8 +5,11 @@ import { SingleImportModal } from "./compendium/single-import-modal";
 import { VIEW_CHARACTER } from "./views/character-view";
 import { VIEW_INITIATIVE } from "./views/initiative-view";
 
-/** Strony wiki w repozytorium (linki „Read more” w przewodniku). */
-export const WIKI_URL = "https://github.com/Aghon5304/ModuleBook/blob/main/wiki/";
+/** Strona z dokumentacją (GitHub Pages z gałęzi `wiki`, budowana z folderu `wiki/` przez MkDocs). */
+export const DOCS_URL = "https://aghon5304.github.io/ModuleBook/";
+
+/** Adres strony dokumentacji z nazwy pliku w `wiki/` („Page.md#kotwica” → „Page.html#kotwica”). */
+export const docsUrl = (page = "") => DOCS_URL + page.replace(/^README\.md/, "index.html").replace(/\.md(?=#|$)/, ".html");
 
 interface GuideStep {
 	title: string;
@@ -224,15 +227,15 @@ export class GuideModal extends Modal {
 			const links = body.createDiv({ cls: "cs-guide-links", text: "Read more: " });
 			step.wiki.forEach(([label, page], n) => {
 				if (n) links.appendText(" · ");
-				links.createEl("a", { text: label, href: WIKI_URL + page, cls: "external-link" });
+				links.createEl("a", { text: label, href: docsUrl(page), cls: "external-link" });
 			});
 		});
 
 		const foot = el.createDiv({ cls: "cs-guide-links" });
 		foot.appendText("All pages: ");
-		foot.createEl("a", { text: "the wiki", href: WIKI_URL + "Home.md", cls: "external-link" });
+		foot.createEl("a", { text: "the documentation website", href: docsUrl(), cls: "external-link" });
 		foot.appendText(" · every command and menu: ");
-		foot.createEl("a", { text: "Commands", href: WIKI_URL + "Commands.md", cls: "external-link" });
+		foot.createEl("a", { text: "Commands", href: docsUrl("Commands.md"), cls: "external-link" });
 	}
 
 	onClose() {

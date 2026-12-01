@@ -1,6 +1,6 @@
 # Character sheet
 
-[← Wiki home](Home.md)
+[← Wiki home](README.md)
 
 - [Creating a character](#creating-a-character)
 - [Editing without YAML](#editing-without-yaml)

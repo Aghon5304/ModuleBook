@@ -1,6 +1,6 @@
 # Sheet layout
 
-[← Wiki home](Home.md)
+[← Wiki home](README.md)
 
 The sheet is made of **sections** you can pick, hide, reorder or spread around one or more notes.
 

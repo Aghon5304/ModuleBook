@@ -34,7 +34,10 @@ Własny plugin: modułowa karta postaci D&D 5e w notatkach Obsidiana + kompendiu
 | `src/spell-filter.ts`, `src/views/spell-browser-view.ts` | przeglądarka czarów: filtry (**czysty TS**) i panel boczny (opis po kliknięciu, „+” dodaje czar do postaci) |
 | `src/settings-tab.ts` | zakładka ustawień: Getting started, Character sheet (Sections and layout, Data and dice), Ribbon icons, Compendium (Getting content, Import options, Homebrew, Storage and linking) |
 | `src/guide-modal.ts` | przewodnik „Getting started” (historia krok po kroku, linki do wiki na GitHubie) — treść trzymaj zgodną z `wiki/Quick-start.md` |
-| `README.md`, `wiki/` | dokumentacja dla użytkownika (po angielsku): README = krótki opis + linki, `wiki/Home.md` = spis stron |
+| `README.md`, `wiki/` | dokumentacja dla użytkownika (po angielsku): README = krótki opis + linki, `wiki/README.md` = spis stron i strona główna witryny |
+| `mkdocs.yml`, `wiki/assets/` | witryna z dokumentacją (MkDocs Material, GitHub Pages z gałęzi `wiki`): menu `nav`, karta najnowszego wydania (`release.js`) |
+| `.github/workflows/` | `docs.yml` — buduje `wiki/` i wypycha na gałąź `wiki`; `release.yml` — testy, build, GitHub Release |
+| `version-bump.mjs`, `.npmrc` | `npm version` przenosi wersję do `manifest.json`, `versions.json` i stopki `wiki/README.md`; tagi bez „v” |
 
 Nowa sekcja karty: dodaj `SectionDef` (`render`, opcjonalnie `compact`, `cell`, `empty`) w odpowiednim pliku `src/sections/`, zarejestruj w `SECTIONS` w `src/sections/index.ts` i dopisz etykietę w `SECTION_LABELS` w `src/view-config.ts`.
 
@@ -60,15 +63,17 @@ Każda zmiana widoczna dla użytkownika (komenda, ustawienie, sekcja karty, pole
 | karta, edycja, odpoczynki, własne pola | `wiki/Character-sheet.md` |
 | import, Biblioteka 5etools, homebrew | `wiki/Compendium.md` |
 | przeglądarka czarów / tracker / panele | `wiki/Spell-browser.md` / `wiki/Initiative-tracker.md` / `wiki/Panels-and-party.md` |
-| nowa funkcja | wiersz w tabeli „Features” w `README.md` + nowa strona dodana do `wiki/Home.md` |
+| nowa funkcja | wiersz w tabeli „Features” w `README.md` + nowa strona dodana do `wiki/README.md` **i do `nav` w `mkdocs.yml`** |
 
-Przy podbiciu wersji zmień też numer w stopce `wiki/Home.md`. Nazwy w dokumentacji przepisuj dokładnie z kodu (teksty interfejsu), nie z pamięci.
+Wersję podbijaj przez `npm version` (stopkę `wiki/README.md` zmienia wtedy `version-bump.mjs`). Linki między stronami wiki zostawiaj jako `Strona.md#kotwica` — działają w repozytorium i na witrynie (kotwice jak na GitHubie); przewodnik w pluginie zamienia je na adresy witryny (`docsUrl`). Nazwy w dokumentacji przepisuj dokładnie z kodu (teksty interfejsu), nie z pamięci.
 
 ## Komendy
 
 - `npm install` — zależności
 - `npm run dev` — budowanie z obserwowaniem zmian
 - `npm run build` — sprawdzenie typów (`tsc`) + build produkcyjny (`main.js`)
+- **Wydanie:** `npm version patch|minor|major` → `git push --follow-tags` (albo Actions → Release → Run workflow) — workflow robi testy, build i Release z `main.js`, `manifest.json`, `styles.css`.
+- **Witryna lokalnie:** `pip install "mkdocs-material>=9,<10"` → `mkdocs serve` (podgląd) albo `mkdocs build --strict`. Material for MkDocs kończy wsparcie w maju 2027 — następca Zensical czyta ten sam `mkdocs.yml`.
 - Test w Obsidianie: skopiuj `main.js`, `manifest.json`, `styles.css` do `<testowy-vault>/.obsidian/plugins/dnd-character-sheet/` (zawsze osobny vault), najlepiej z pluginem Hot-Reload.
 
 ## Stan i następne kroki

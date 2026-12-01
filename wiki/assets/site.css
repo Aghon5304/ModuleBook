@@ -1,0 +1,17 @@
+/* Karta najnowszego wydania na stronie głównej */
+.cs-release {
+	border: 1px solid var(--md-default-fg-color--lightest);
+	border-left: 4px solid var(--md-primary-fg-color);
+	border-radius: 6px;
+	padding: 0.8rem 1rem;
+	margin: 1rem 0 1.5rem;
+}
+.cs-release-head { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: baseline; margin-bottom: 0.6rem; }
+.cs-release-label { text-transform: uppercase; font-size: 0.7rem; letter-spacing: 0.05em; color: var(--md-default-fg-color--light); }
+.cs-release-date { color: var(--md-default-fg-color--light); font-size: 0.75rem; }
+.cs-release-files { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.cs-release-files .md-button { margin: 0; padding: 0.3rem 0.9rem; font-size: 0.75rem; }
+.cs-release-hint { margin: 0.6rem 0 0; font-size: 0.75rem; color: var(--md-default-fg-color--light); }
+
+/* „More details” w Quick start */
+.md-typeset details.cs-more { margin: 0.5rem 0 1rem; }

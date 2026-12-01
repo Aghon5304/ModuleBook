@@ -1,6 +1,6 @@
 # Panels and party
 
-[← Wiki home](Home.md)
+[← Wiki home](README.md)
 
 ## Character sheet panel
 

@@ -6,6 +6,7 @@
 	"scripts": {
 		"dev": "node esbuild.config.mjs",
 		"build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
+		"version": "node version-bump.mjs && git add manifest.json versions.json wiki/README.md",
 		"test": "tsx test/rest.test.ts && tsx test/template.test.ts && tsx test/fivetools.test.ts && tsx test/new-character.test.ts && tsx test/yaml-patch.test.ts && tsx test/options.test.ts"
 	},
 	"license": "MIT",

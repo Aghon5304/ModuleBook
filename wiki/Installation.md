@@ -1,10 +1,11 @@
 # Installation
 
-[← Wiki home](Home.md)
+[← Wiki home](README.md)
 
-1. In your vault, create the folder `.obsidian/plugins/dnd-character-sheet/`.
-2. Copy `main.js`, `manifest.json` and `styles.css` into it.
-3. In Obsidian: **Settings → Community plugins** → enable **D&D Character Sheet**.
+1. Download `main.js`, `manifest.json` and `styles.css` from the **[latest release](https://github.com/Aghon5304/ModuleBook/releases/latest)** (or [build them yourself](#building-from-source)).
+2. In your vault, create the folder `.obsidian/plugins/dnd-character-sheet/`.
+3. Copy the three files into it.
+4. In Obsidian: **Settings → Community plugins** → enable **D&D Character Sheet**.
 
 Requires Obsidian **1.7.2** or newer. Works on **desktop and mobile**.
 

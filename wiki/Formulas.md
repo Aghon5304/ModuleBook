@@ -1,6 +1,6 @@
 # Formulas — `{{ }}`
 
-[← Wiki home](Home.md)
+[← Wiki home](README.md)
 
 Instead of recalculating values on level-up, write a formula — the sheet shows the result.
 

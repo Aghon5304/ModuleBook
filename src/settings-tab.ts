@@ -5,7 +5,7 @@ import { ImportModal } from "./compendium/import-modal";
 import { LibraryModal } from "./compendium/library-modal";
 import { SingleImportModal } from "./compendium/single-import-modal";
 import { ENTRY_KINDS, KIND_LABELS } from "./compendium/common";
-import { GuideModal, WIKI_URL } from "./guide-modal";
+import { GuideModal, docsUrl } from "./guide-modal";
 import { SECTION_IDS, SECTION_LABELS } from "./view-config";
 
 /** Podsekcja ustawień (mniejszy nagłówek pod głównym). */
@@ -236,9 +236,9 @@ export class CharacterSheetSettingTab extends PluginSettingTab {
 		new Setting(el).setName("Getting started").setHeading();
 		new Setting(el)
 			.setName("Guide")
-			.setDesc("From an empty vault to the first fight, step by step: get spells, create a character, fill in the sheet, play, run combat. Each step opens into details and wiki links.")
+			.setDesc("From an empty vault to the first fight, step by step: get spells, create a character, fill in the sheet, play, run combat. Each step opens into details and links to the documentation website.")
 			.addButton((b) => b.setButtonText("Open guide").setCta().onClick(() => new GuideModal(this.plugin).open()))
-			.addButton((b) => b.setButtonText("Wiki").onClick(() => window.open(WIKI_URL + "Home.md")));
+			.addButton((b) => b.setButtonText("Documentation").onClick(() => window.open(docsUrl())));
 	}
 
 	/** Ikony na lewym pasku — każdą można schować, komendy dalej działają. */

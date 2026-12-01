@@ -1,6 +1,6 @@
 # Settings
 
-[← Wiki home](Home.md)
+[← Wiki home](README.md)
 
 **Settings → D&D Character Sheet.** The settings are grouped like this:
 

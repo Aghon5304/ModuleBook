@@ -1,6 +1,6 @@
 # Character block reference
 
-[← Wiki home](Home.md)
+[← Wiki home](README.md)
 
 ## ` ```character ` fields
 

@@ -1,6 +1,6 @@
 # Commands and controls
 
-[← Wiki home](Home.md)
+[← Wiki home](README.md)
 
 All commands are in the command palette (`Ctrl/Cmd + P`) under **D&D Character Sheet** and can be bound to hotkeys.
 

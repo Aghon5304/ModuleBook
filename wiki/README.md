@@ -2,6 +2,14 @@
 
 How to use the plugin, page by page. New here? Start with **[Installation](Installation.md)** and **[Quick start](Quick-start.md)**.
 
+<div class="cs-release" data-latest-release markdown>
+
+**Latest release:** [download from GitHub](https://github.com/Aghon5304/ModuleBook/releases/latest) — `main.js`, `manifest.json`, `styles.css`.
+
+</div>
+
+Documentation website: <https://aghon5304.github.io/ModuleBook/> (search, dark mode, the same pages as in the repository's `wiki/` folder).
+
 ## Pages
 
 | Page | What's in it |

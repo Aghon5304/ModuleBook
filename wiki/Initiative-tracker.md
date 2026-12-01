@@ -1,6 +1,6 @@
 # Initiative tracker
 
-[← Wiki home](Home.md)
+[← Wiki home](README.md)
 
 Open it with the **swords** icon in the left ribbon or the command **Open initiative tracker**.
 

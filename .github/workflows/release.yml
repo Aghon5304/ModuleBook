@@ -1,0 +1,68 @@
+# Wydanie nowej wersji pluginu: testy + build + GitHub Release z main.js, manifest.json, styles.css.
+# Dwa sposoby:
+#  1. lokalnie: `npm version patch|minor|major` → `git push --follow-tags` (tag uruchamia ten workflow),
+#  2. w GitHubie: Actions → Release → Run workflow → wybierz patch/minor/major (podbija wersję, commit + tag na main).
+name: Release
+
+on:
+  push:
+    tags: ["[0-9]+.[0-9]+.[0-9]+*"]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version bump
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+      # Tylko przy uruchomieniu ręcznym: podbicie wersji, commit „Release x.y.z” i tag na main
+      - name: Bump version
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          npm version ${{ inputs.bump }}
+          git push --follow-tags origin HEAD:main
+
+      - name: Check version
+        id: version
+        run: |
+          TAG="$(node -p "require('./manifest.json').version")"
+          if [ "${{ github.event_name }}" = "push" ] && [ "$TAG" != "${{ github.ref_name }}" ]; then
+            echo "::error::Tag ${{ github.ref_name }} does not match manifest.json version $TAG — create tags with npm version."
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.version.outputs.tag }}" main.js manifest.json styles.css \
+            --title "${{ steps.version.outputs.tag }}" \
+            --generate-notes \
+            --verify-tag
