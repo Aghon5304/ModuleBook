@@ -244,7 +244,9 @@
 /* ---------- Panele boczne ---------- */
 .cs-view { padding: 8px; }
 .cs-view-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-.cs-view-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-view-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+/* Przycisk zmiany postaci tuż za imieniem, pinezka zostaje z prawej */
+.cs-view-switch { margin-right: auto; }
 
 /* ---------- Tracker inicjatywy ---------- */
 .cs-init-tools { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; margin-bottom: 6px; }
@@ -375,3 +377,20 @@
 body.cs-hide-state .metadata-property[data-property-key="cs"] { display: none; }
 /* …a gdy notatka nie ma innych właściwości — cały panel Właściwości */
 body.cs-hide-state .metadata-container:has(.metadata-property[data-property-key="cs"]):not(:has(.metadata-property:not([data-property-key="cs"]))) { display: none; }
+
+/* ---------- ustawienia: podsekcje ---------- */
+.cs-subheading .setting-item-name { font-size: var(--font-ui-small); color: var(--text-muted); font-weight: var(--font-semibold); }
+
+/* ---------- przewodnik „Getting started” ---------- */
+.cs-guide-intro { color: var(--text-muted); margin-bottom: 12px; }
+.cs-guide-step { border-bottom: 1px solid var(--background-modifier-border); padding: 6px 0; }
+.cs-guide-step > summary { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; list-style: none; }
+.cs-guide-step > summary::-webkit-details-marker { display: none; }
+.cs-guide-num { flex: none; width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--background-modifier-hover); color: var(--text-muted); font-size: var(--font-ui-small); display: flex; align-items: center; justify-content: center; }
+.cs-guide-step[open] .cs-guide-num { background: var(--interactive-accent); color: var(--text-on-accent); }
+.cs-guide-title { font-weight: var(--font-semibold); }
+.cs-guide-story { color: var(--text-muted); font-size: var(--font-ui-small); }
+.cs-guide-body { padding: 4px 0 4px calc(1.6em + 10px); }
+.cs-guide-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.cs-guide-more > summary { cursor: pointer; color: var(--text-muted); font-size: var(--font-ui-small); }
+.cs-guide-links { font-size: var(--font-ui-small); color: var(--text-muted); margin-top: 6px; }

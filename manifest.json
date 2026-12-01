@@ -5,5 +5,6 @@
 	"minAppVersion": "1.7.2",
 	"description": "A paper-like D&D 5e character sheet in your notes: spell list and spell browser, inventory, side panels and an initiative tracker, plus a compendium of spells, items, monsters, backgrounds, species, feats and classes from open sources, your 5etools books or homebrew.",
 	"author": "Oliwier",
+	"authorUrl": "https://github.com/Aghon5304/ModuleBook",
 	"isDesktopOnly": false
 }

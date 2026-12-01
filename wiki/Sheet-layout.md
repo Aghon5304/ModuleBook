@@ -80,6 +80,8 @@ show: [hp, spells]
 | `title` | `true`/`false` — show the character name above the sections (default: shown for other notes) |
 | filters | see below |
 
+Right-click in the editor to insert one: **Insert character sheet view** (full sheet; outside a character note you pick the character) or **Insert preset view…** (`show: <preset>`). See [Commands](Commands.md#right-click-menus).
+
 An empty ` ```cs ` block shows the full sheet for the character in that note — that's how **New character** sets up the note: sheet at the top, data at the bottom.
 
 ## Filters

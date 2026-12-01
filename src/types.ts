@@ -190,6 +190,8 @@ export interface SheetSettings {
 
 export interface PluginSettings {
 	pinnedCharacter: string | null;
+	/** Ikony pluginu na lewym pasku (Biblioteka 5etools ma własne `compendium.library.ribbon`). */
+	ribbon: { character: boolean; initiative: boolean };
 	sheet: SheetSettings;
 	rollMode: RollMode;
 	encounter: Encounter;
@@ -203,6 +205,7 @@ export const DEFAULT_SECTIONS = [
 
 export const DEFAULT_SETTINGS: PluginSettings = {
 	pinnedCharacter: null,
+	ribbon: { character: true, initiative: true },
 	sheet: {
 		defaultSections: [...DEFAULT_SECTIONS],
 		presets: {

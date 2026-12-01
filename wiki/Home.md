@@ -7,7 +7,7 @@ How to use the plugin, page by page. New here? Start with **[Installation](Insta
 | Page | What's in it |
 |---|---|
 | [Installation](Installation.md) | Installing the plugin in your vault |
-| [Quick start](Quick-start.md) | From zero to a playable character in five steps |
+| [Quick start](Quick-start.md) | A user story from an empty vault to the first fight — also in the plugin as **Getting started guide** |
 | [Character sheet](Character-sheet.md) | Creating a character, editing without YAML, playing at the table, rests |
 | [Formulas](Formulas.md) | `{{ }}` formulas — values that grow with your character |
 | [Sheet layout](Sheet-layout.md) | Sections, presets, the ` ```cs ` block, splitting the sheet across notes |

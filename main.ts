@@ -1,4 +1,4 @@
-import { Editor, Notice, Plugin, TFile, normalizePath } from "obsidian";
+import { Editor, Notice, Plugin, TFile, TFolder, normalizePath } from "obsidian";
 import { CharacterBlock, CsViewBlock } from "./src/blocks";
 import { CompendiumEditorSuggest } from "./src/compendium/editor-suggest";
 import { HomebrewModal } from "./src/compendium/homebrew-modal";
@@ -8,7 +8,9 @@ import { LibraryModal } from "./src/compendium/library-modal";
 import { SingleImportModal } from "./src/compendium/single-import-modal";
 import { createIo, createProviders } from "./src/compendium/providers";
 import type { Provider, ProviderId } from "./src/compendium/common";
+import { registerContextMenus } from "./src/context-menu";
 import { EncounterController } from "./src/encounter";
+import { GuideModal } from "./src/guide-modal";
 import { NewCharacterModal, ShortRestModal } from "./src/modals";
 import { blankCharacterYaml } from "./src/new-character";
 import { CharacterSheetSettingTab } from "./src/settings-tab";
@@ -146,9 +148,9 @@ export default class CharacterSheetPlugin extends Plugin {
 			ctx.addChild(new CsViewBlock(el, this, source, ctx.sourcePath));
 		});
 
-		this.addRibbonIcon("user", "Character sheet panel", () => this.openView(VIEW_CHARACTER));
-		this.addRibbonIcon("swords", "Initiative tracker", () => this.openView(VIEW_INITIATIVE));
-		this.updateLibraryRibbon();
+		this.updateRibbons();
+		// Prawy przycisk w edytorze i na folderze: nowa postać, widok karty, widok zestawu
+		registerContextMenus(this);
 		this.updateStateVisibility();
 		// Okna wydzielone (popout) mają własne body
 		this.registerEvent(this.app.workspace.on("window-open", (win) => win.doc.body.toggleClass("cs-hide-state", this.settings.sheet.hideState)));
@@ -167,6 +169,7 @@ export default class CharacterSheetPlugin extends Plugin {
 				},
 			});
 
+		this.addCommand({ id: "getting-started", name: "Getting started guide", callback: () => new GuideModal(this).open() });
 		this.addCommand({ id: "new-character", name: "New character (blank sheet in a new note)", callback: () => this.newCharacter() });
 		this.addCommand({
 			id: "insert-blank-character-sheet",
@@ -254,6 +257,7 @@ export default class CharacterSheetPlugin extends Plugin {
 				...(saved.sheet ?? {}),
 				presets: migratePresets(saved.sheet?.presets ?? {}, defaults.sheet.presets),
 			},
+			ribbon: { ...defaults.ribbon, ...(saved.ribbon ?? {}) },
 			encounter: { ...defaults.encounter, ...(saved.encounter ?? {}) },
 			compendium: {
 				...defaults.compendium,
@@ -269,24 +273,33 @@ export default class CharacterSheetPlugin extends Plugin {
 		await this.saveData(this.settings);
 	}
 
-	private libraryRibbon: HTMLElement | null = null;
+	private ribbons: Record<string, HTMLElement> = {};
 
-	/** Pokazuje albo chowa ikonę Biblioteki 5etools na pasku bocznym (ustawienie `library.ribbon`). */
-	updateLibraryRibbon() {
-		const show = this.settings.compendium.library.ribbon;
-		if (show && !this.libraryRibbon) {
-			this.libraryRibbon = this.addRibbonIcon("library", "5etools Library", () => new LibraryModal(this).open());
-		} else if (!show && this.libraryRibbon) {
-			this.libraryRibbon.remove();
-			this.libraryRibbon = null;
+	/** Pokazuje albo chowa ikony pluginu na lewym pasku (ustawienia `ribbon.*` i `library.ribbon`). */
+	updateRibbons() {
+		const icons: [id: string, show: boolean, icon: string, title: string, run: () => unknown][] = [
+			["character", this.settings.ribbon.character, "user", "Character sheet panel", () => this.openView(VIEW_CHARACTER)],
+			["initiative", this.settings.ribbon.initiative, "swords", "Initiative tracker", () => this.openView(VIEW_INITIATIVE)],
+			["library", this.settings.compendium.library.ribbon, "library", "5etools Library", () => new LibraryModal(this).open()],
+		];
+		for (const [id, show, icon, title, run] of icons) {
+			const el = this.ribbons[id];
+			if (show && !el) this.ribbons[id] = this.addRibbonIcon(icon, title, () => void run());
+			else if (!show && el) {
+				el.remove();
+				delete this.ribbons[id];
+			}
 		}
 	}
 
-	/** „Nowa postać”: okno z imieniem, klasą i poziomem → nowa notatka z pustą kartą, od razu otwarta. */
-	newCharacter() {
+	/**
+	 * „Nowa postać”: okno z imieniem, klasą i poziomem → nowa notatka z pustą kartą, od razu otwarta.
+	 * Bez `folder` — folder nowych notatek względem bieżącej notatki.
+	 */
+	newCharacter(folder?: TFolder) {
 		new NewCharacterModal(this.app, async ({ name, className, level }) => {
 			const active = this.app.workspace.getActiveFile();
-			const folder = this.app.fileManager.getNewFileParent(active?.path ?? "");
+			folder ??= this.app.fileManager.getNewFileParent(active?.path ?? "");
 			const base = name.replace(/[\\/:*?"<>|#^[\]]/g, "").trim() || "New character";
 			let path = normalizePath(`${folder.path}/${base}.md`);
 			for (let i = 2; this.app.vault.getAbstractFileByPath(path); i++) path = normalizePath(`${folder.path}/${base} ${i}.md`);

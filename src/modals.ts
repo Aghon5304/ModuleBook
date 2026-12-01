@@ -51,6 +51,27 @@ export class CharacterSuggestModal extends FuzzySuggestModal<TFile> {
 	}
 }
 
+/** Wybór zestawu sekcji (nazwa → lista sekcji) do wstawienia w bloku `cs`. */
+export class PresetSuggestModal extends FuzzySuggestModal<string> {
+	constructor(app: App, private presets: Record<string, string[]>, private onChoose: (name: string) => void) {
+		super(app);
+		this.setPlaceholder("Choose a section preset…");
+	}
+
+	getItems(): string[] {
+		return Object.keys(this.presets);
+	}
+
+	getItemText(name: string): string {
+		const list = this.presets[name] ?? [];
+		return list.length ? `${name} — ${list.join(", ")}` : name;
+	}
+
+	onChooseItem(name: string): void {
+		this.onChoose(name);
+	}
+}
+
 /** Wybór potwora z kompendium. */
 export class MonsterSuggestModal extends FuzzySuggestModal<CompendiumHit> {
 	constructor(app: App, private hits: CompendiumHit[], private onChoose: (hit: CompendiumHit) => void) {

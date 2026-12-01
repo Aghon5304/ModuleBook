@@ -5,7 +5,11 @@ import { ImportModal } from "./compendium/import-modal";
 import { LibraryModal } from "./compendium/library-modal";
 import { SingleImportModal } from "./compendium/single-import-modal";
 import { ENTRY_KINDS, KIND_LABELS } from "./compendium/common";
+import { GuideModal, WIKI_URL } from "./guide-modal";
 import { SECTION_IDS, SECTION_LABELS } from "./view-config";
+
+/** Podsekcja ustawień (mniejszy nagłówek pod głównym). */
+const subheading = (el: HTMLElement, name: string) => new Setting(el).setName(name).setHeading().setClass("cs-subheading");
 
 const sectionLabel = (id: string) => SECTION_LABELS[id] ?? (id.startsWith("custom.") ? `Custom field: ${id.slice(7)}` : `Preset: ${id}`);
 
@@ -80,10 +84,13 @@ export class CharacterSheetSettingTab extends PluginSettingTab {
 		const c = this.plugin.settings.compendium;
 		const idx = this.plugin.compendium;
 
+		this.guideSettings(el);
 		this.sheetSettings(el);
+		this.ribbonSettings(el);
 
 		new Setting(el).setName("Compendium: spells, items, monsters, classes…").setHeading();
 
+		subheading(el, "Getting content");
 		new Setting(el)
 			.setName("Import content")
 			.setDesc("Choose a source, enter its address, pick content and books, and the plugin saves them as notes.")
@@ -105,56 +112,18 @@ export class CharacterSheetSettingTab extends PluginSettingTab {
 			)
 			.addButton((b) => b.setButtonText("Open library…").onClick(() => new LibraryModal(this.plugin).open()));
 
-		new Setting(el)
-			.setName("Library icon in the ribbon")
-			.setDesc("Shows the 5etools Library icon in the left ribbon. Without it, open the library with the \"5etools Library (choose books)\" command or the button above.")
-			.addToggle((t) =>
-				t.setValue(lib.ribbon).onChange(async (v) => {
-					lib.ribbon = v;
-					await this.plugin.saveSettings();
-					this.plugin.updateLibraryRibbon();
-				})
-			);
+		const info = el.createDiv({ cls: "cs-settings-info" });
+		info.createEl("p", { text: "Available sources:" });
+		const ul = info.createEl("ul");
+		ul.createEl("li", { text: "Open5e — an open API with SRD 5.1 and 5.2 plus openly licensed content from other publishers. Works out of the box." });
+		ul.createEl("li", { text: "D&D 5e API (dnd5eapi.co) — SRD 5.1 (2014 rules). Works out of the box." });
+		ul.createEl("li", { text: "JSON files — your own files or folders (a URL or a vault path). The format is detected automatically: 5etools (including homebrew and fluff files with images), Open5e and D&D 5e API exports. Only import books you own." });
+		info.createEl("p", {
+			text: "D&D Beyond has no public API, so content cannot be imported from it. The plugin only goes online when you click Import/Connect, and only to the address you enter.",
+		});
 
-		new Setting(el)
-			.setName("Homebrew creator")
-			.setDesc("Your own spell, item or monster, with suggestions in the fields — saved in the same format as imported content.")
-			.addButton((b) => b.setButtonText("Spell").onClick(() => new HomebrewModal(this.plugin, "spell").open()))
-			.addButton((b) => b.setButtonText("Item").onClick(() => new HomebrewModal(this.plugin, "item").open()))
-			.addButton((b) => b.setButtonText("Monster").onClick(() => new HomebrewModal(this.plugin, "monster").open()));
 
-		new Setting(el)
-			.setName("Default homebrew source")
-			.setDesc("E.g. your campaign name. The creator fills it in for new entries (you can change it for each).")
-			.addText((t) =>
-				t.setPlaceholder("Homebrew").setValue(c.homebrewSource).onChange(async (v) => {
-					c.homebrewSource = v.trim() || "Homebrew";
-					await this.plugin.saveSettings();
-				})
-			);
-
-		new Setting(el)
-			.setName("Compendium folder")
-			.setDesc("Imported notes go here (subfolders Spells, Items, Monsters, Backgrounds, Species, Feats, Classes). The character sheet looks up spells and items in it.")
-			.addText((t) =>
-				t.setPlaceholder("Assets/5etools").setValue(c.folder).onChange(async (v) => {
-					c.folder = normalizePath(v.trim() || "Assets/5etools");
-					await this.plugin.saveSettings();
-					idx.rebuildSoon();
-				})
-			);
-
-		new Setting(el)
-			.setName("Link compendium entries from the character sheet")
-			.setDesc("Spells and items written by name only (e.g. \"Fireball\") become links to compendium notes, and missing fields (level, school, damage…) are filled in from them. While editing a character block, names from the compendium are suggested under spells, inventory and attacks.")
-			.addToggle((t) =>
-				t.setValue(c.autoLink).onChange(async (v) => {
-					c.autoLink = v;
-					await this.plugin.saveSettings();
-					this.plugin.refreshSheets();
-				})
-			);
-
+		subheading(el, "Import options");
 		new Setting(el)
 			.setName("Existing notes when importing again")
 			.setDesc("\"Update\" replaces only the generated part — whatever you wrote under \"My notes\" stays.")
@@ -189,6 +158,49 @@ export class CharacterSheetSettingTab extends PluginSettingTab {
 				})
 			);
 
+
+		subheading(el, "Homebrew");
+		new Setting(el)
+			.setName("Homebrew creator")
+			.setDesc("Your own spell, item or monster, with suggestions in the fields — saved in the same format as imported content.")
+			.addButton((b) => b.setButtonText("Spell").onClick(() => new HomebrewModal(this.plugin, "spell").open()))
+			.addButton((b) => b.setButtonText("Item").onClick(() => new HomebrewModal(this.plugin, "item").open()))
+			.addButton((b) => b.setButtonText("Monster").onClick(() => new HomebrewModal(this.plugin, "monster").open()));
+
+		new Setting(el)
+			.setName("Default homebrew source")
+			.setDesc("E.g. your campaign name. The creator fills it in for new entries (you can change it for each).")
+			.addText((t) =>
+				t.setPlaceholder("Homebrew").setValue(c.homebrewSource).onChange(async (v) => {
+					c.homebrewSource = v.trim() || "Homebrew";
+					await this.plugin.saveSettings();
+				})
+			);
+
+
+		subheading(el, "Storage and linking");
+		new Setting(el)
+			.setName("Compendium folder")
+			.setDesc("Imported notes go here (subfolders Spells, Items, Monsters, Backgrounds, Species, Feats, Classes). The character sheet looks up spells and items in it.")
+			.addText((t) =>
+				t.setPlaceholder("Assets/5etools").setValue(c.folder).onChange(async (v) => {
+					c.folder = normalizePath(v.trim() || "Assets/5etools");
+					await this.plugin.saveSettings();
+					idx.rebuildSoon();
+				})
+			);
+
+		new Setting(el)
+			.setName("Link compendium entries from the character sheet")
+			.setDesc("Spells and items written by name only (e.g. \"Fireball\") become links to compendium notes, and missing fields (level, school, damage…) are filled in from them. While editing a character block, names from the compendium are suggested under spells, inventory and attacks.")
+			.addToggle((t) =>
+				t.setValue(c.autoLink).onChange(async (v) => {
+					c.autoLink = v;
+					await this.plugin.saveSettings();
+					this.plugin.refreshSheets();
+				})
+			);
+
 		new Setting(el)
 			.setName("Compendium contents")
 			.setDesc(ENTRY_KINDS.map((k) => `${KIND_LABELS[k]}: ${idx.count(k)}`).join(" · "))
@@ -198,17 +210,10 @@ export class CharacterSheetSettingTab extends PluginSettingTab {
 					this.display();
 				})
 			);
+	}
 
-		const info = el.createDiv({ cls: "cs-settings-info" });
-		info.createEl("p", { text: "Available sources:" });
-		const ul = info.createEl("ul");
-		ul.createEl("li", { text: "Open5e — an open API with SRD 5.1 and 5.2 plus openly licensed content from other publishers. Works out of the box." });
-		ul.createEl("li", { text: "D&D 5e API (dnd5eapi.co) — SRD 5.1 (2014 rules). Works out of the box." });
-		ul.createEl("li", { text: "JSON files — your own files or folders (a URL or a vault path). The format is detected automatically: 5etools (including homebrew and fluff files with images), Open5e and D&D 5e API exports. Only import books you own." });
-		info.createEl("p", {
-			text: "D&D Beyond has no public API, so content cannot be imported from it. The plugin only goes online when you click Import/Connect, and only to the address you enter.",
-		});
-
+	/** Tryb rzutu d20 — tylko przy włączonych rzutach. */
+	private rollModeSetting(el: HTMLElement) {
 		if (!this.plugin.settings.sheet.rolls) return;
 		new Setting(el)
 			.setName("d20 roll mode")
@@ -226,6 +231,51 @@ export class CharacterSheetSettingTab extends PluginSettingTab {
 			);
 	}
 
+	/** Przewodnik i wiki na górze ustawień. */
+	private guideSettings(el: HTMLElement) {
+		new Setting(el).setName("Getting started").setHeading();
+		new Setting(el)
+			.setName("Guide")
+			.setDesc("From an empty vault to the first fight, step by step: get spells, create a character, fill in the sheet, play, run combat. Each step opens into details and wiki links.")
+			.addButton((b) => b.setButtonText("Open guide").setCta().onClick(() => new GuideModal(this.plugin).open()))
+			.addButton((b) => b.setButtonText("Wiki").onClick(() => window.open(WIKI_URL + "Home.md")));
+	}
+
+	/** Ikony na lewym pasku — każdą można schować, komendy dalej działają. */
+	private ribbonSettings(el: HTMLElement) {
+		const s = this.plugin.settings;
+		new Setting(el).setName("Ribbon icons").setHeading();
+		const toggle = (name: string, desc: string, get: () => boolean, set: (v: boolean) => void) =>
+			new Setting(el)
+				.setName(name)
+				.setDesc(desc)
+				.addToggle((t) =>
+					t.setValue(get()).onChange(async (v) => {
+						set(v);
+						await this.plugin.saveSettings();
+						this.plugin.updateRibbons();
+					})
+				);
+		toggle(
+			"Character sheet panel",
+			"Shows the character sheet panel icon in the left ribbon. Without it, use the \"Open character sheet panel\" command.",
+			() => s.ribbon.character,
+			(v) => (s.ribbon.character = v)
+		);
+		toggle(
+			"Initiative tracker",
+			"Shows the initiative tracker icon in the left ribbon. Without it, use the \"Open initiative tracker\" command.",
+			() => s.ribbon.initiative,
+			(v) => (s.ribbon.initiative = v)
+		);
+		toggle(
+			"5etools Library",
+			"Shows the 5etools Library icon in the left ribbon. Without it, use the \"5etools Library (choose books)\" command or the button in the Compendium settings.",
+			() => s.compendium.library.ribbon,
+			(v) => (s.compendium.library.ribbon = v)
+		);
+	}
+
 	private sheetSettings(el: HTMLElement) {
 		const sh = this.plugin.settings.sheet;
 		const save = async () => {
@@ -234,6 +284,7 @@ export class CharacterSheetSettingTab extends PluginSettingTab {
 		};
 		new Setting(el).setName("Character sheet").setHeading();
 
+		subheading(el, "Sections and layout");
 		sectionPicker(el, {
 			name: "Default sections",
 			desc: "Sections of the full sheet (a character block without sheet.show, and the side panel), in this order.",
@@ -327,6 +378,7 @@ export class CharacterSheetSettingTab extends PluginSettingTab {
 					})
 			);
 
+		subheading(el, "Data and dice");
 		new Setting(el)
 			.setName("Hide sheet state in note properties")
 			.setDesc("HP, spell slots, coins and other changes made on the sheet are stored in the note frontmatter (key cs). This option hides them in the Properties panel — the data stays in the note and is visible in source mode and Dataview.")
@@ -348,5 +400,6 @@ export class CharacterSheetSettingTab extends PluginSettingTab {
 					this.display();
 				})
 			);
+		this.rollModeSetting(el);
 	}
 }

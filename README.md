@@ -14,6 +14,7 @@ A D&D 5e character sheet right inside your notes that works like a paper one: yo
 | **Compendium** | spells, items, monsters, backgrounds, species, feats and classes from Open5e, the D&D 5e API, your 5etools books or homebrew — whole books or single entries | [Compendium](wiki/Compendium.md) |
 | **Spell browser** | side panel with filters (level, class — also your character's, school, ritual, concentration, castable levels…); **+** adds to the character | [Spell browser](wiki/Spell-browser.md) |
 | **Initiative tracker** | characters, party and monsters from the compendium; HP shared with the sheets | [Initiative tracker](wiki/Initiative-tracker.md) |
+| **Getting started guide** | in-app story from an empty vault to the first fight; each step opens into details, buttons and wiki links | [Quick start](wiki/Quick-start.md) |
 | **Side panel and party table** | pinned character next to your session notes; a party overview for the GM | [Panels and party](wiki/Panels-and-party.md) |
 
 ## Installation
@@ -30,6 +31,8 @@ Requires Obsidian 1.7.2+. Works on desktop and mobile. Details: [Installation](w
 2. **New character** → name, class, level.
 3. Sheet header **⋯** → **Edit character** → fill in scores, AC, HP → **Save**.
 4. Play: type in HP, tick slots, use **Short rest / Long rest / Add to combat** from the **⋯** menu.
+
+New to the plugin? Run **Getting started guide** (also in the settings) — a step-by-step story with details and links.
 
 More: [Quick start](wiki/Quick-start.md) · [Commands](wiki/Commands.md) · [Settings](wiki/Settings.md) · [Character block reference](wiki/Character-block-reference.md) · [Troubleshooting](wiki/Troubleshooting.md)
 

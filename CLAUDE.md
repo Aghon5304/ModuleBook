@@ -29,9 +29,11 @@ Własny plugin: modułowa karta postaci D&D 5e w notatkach Obsidiana + kompendiu
 | `src/store.ts` | odczyt/zapis bloku i stanu |
 | `src/rules.ts` | reguły 5e (modyfikatory, biegłość, sloty…) |
 | `src/encounter.ts`, `src/views/` | tracker inicjatywy, panele boczne |
+| `src/context-menu.ts` | prawy przycisk: w edytorze nowa postać / widok `cs` / widok zestawu w miejscu kursora, na folderze nowa postać |
 | `src/compendium/` | źródła (Open5e, D&D 5e API, pliki JSON/5etools), Biblioteka 5etools (`fivetools-library.ts` + `library-modal.ts`: pełny `data/` z URL/ZIP/folderu → wybór książek → podgląd → import), opcje postaci z 5etools (`fivetools-options.ts`: pochodzenia, rasy/podrasy, atuty, klasy z podklasami), import pojedynczych wpisów (`single-import-modal.ts`: `FiveToolsLibrary.browse` + `plan({ pick })` albo `open5eSearch`/`open5eEntry`), zapis notatek i obrazów, indeks, kreator homebrew, podpowiedzi w edytorze |
 | `src/spell-filter.ts`, `src/views/spell-browser-view.ts` | przeglądarka czarów: filtry (**czysty TS**) i panel boczny (opis po kliknięciu, „+” dodaje czar do postaci) |
-| `src/settings-tab.ts` | zakładka ustawień |
+| `src/settings-tab.ts` | zakładka ustawień: Getting started, Character sheet (Sections and layout, Data and dice), Ribbon icons, Compendium (Getting content, Import options, Homebrew, Storage and linking) |
+| `src/guide-modal.ts` | przewodnik „Getting started” (historia krok po kroku, linki do wiki na GitHubie) — treść trzymaj zgodną z `wiki/Quick-start.md` |
 | `README.md`, `wiki/` | dokumentacja dla użytkownika (po angielsku): README = krótki opis + linki, `wiki/Home.md` = spis stron |
 
 Nowa sekcja karty: dodaj `SectionDef` (`render`, opcjonalnie `compact`, `cell`, `empty`) w odpowiednim pliku `src/sections/`, zarejestruj w `SECTIONS` w `src/sections/index.ts` i dopisz etykietę w `SECTION_LABELS` w `src/view-config.ts`.

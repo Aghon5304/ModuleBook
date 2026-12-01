@@ -10,6 +10,7 @@ All commands are in the command palette (`Ctrl/Cmd + P`) under **D&D Character S
 
 | Command | What it does | Needs |
 |---|---|---|
+| Getting started guide | step-by-step guide from an empty vault to the first fight ([Quick start](Quick-start.md)) | — |
 | New character (blank sheet in a new note) | name, class, level → new note with the sheet | — |
 | Insert blank character sheet | empty ` ```character ` block at the cursor | an open editor |
 | Insert example character (Mira, cleric) | filled-in example at the cursor | an open editor |
@@ -49,12 +50,25 @@ All commands are in the command palette (`Ctrl/Cmd + P`) under **D&D Character S
 |---|---|
 | person | Character sheet panel |
 | swords | Initiative tracker |
-| library | 5etools Library (can be hidden in [Settings](Settings.md)) |
+| library | 5etools Library |
+
+Each icon can be hidden in **Settings → Ribbon icons**; the commands keep working.
+
+## Right-click menus
+
+| Where | Item | What it does |
+|---|---|---|
+| editor | Insert new character here… | name, class, level → a blank ` ```character ` block at the cursor (only in notes without a character) |
+| editor | New character in a new note… | like **New character**, in the current note's folder |
+| editor | Insert character sheet view | a ` ```cs ` block at the cursor — in a character note it shows that character, elsewhere you pick a character first |
+| editor | Insert preset view… | pick a section preset → ` ```cs ` block with `show: <preset>` (the `party` preset inserts a party table) |
+| folder in the file explorer | New character | new character note in that folder |
 
 ## On the sheet
 
 | Control | Where | What it does |
 |---|---|---|
+| **⇅** next to the name | [character sheet panel](Panels-and-party.md) | switch to another character, or create a new one |
 | **⋯** in the header | header section | Edit character, Short rest, Long rest, Add to combat |
 | **⋯** / right-click on a row | attacks, spells, items, features | remove (with Undo), edit section, item quantity ±1, Add as attack, Always prepared |
 | **+ Add spell**, **+ Add item** | Spells, Inventory | search the compendium and add |
