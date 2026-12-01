@@ -5,7 +5,7 @@ import { SingleImportModal } from "./compendium/single-import-modal";
 import { VIEW_CHARACTER } from "./views/character-view";
 import { VIEW_INITIATIVE } from "./views/initiative-view";
 
-/** Strona z dokumentacją (GitHub Pages z gałęzi `wiki`, budowana z folderu `wiki/` przez MkDocs). */
+/** Strona z dokumentacją (GitHub Pages, źródła w folderze `wiki/` na gałęzi `wiki`). */
 export const DOCS_URL = "https://aghon5304.github.io/ModuleBook/";
 
 /** Adres strony dokumentacji z nazwy pliku w `wiki/` („Page.md#kotwica” → „Page.html#kotwica”). */
@@ -27,7 +27,7 @@ interface GuideStep {
 
 /*
  * Przewodnik: historia od pustego vaulta do pierwszej walki. Nazwy przycisków i komend
- * przepisane z kodu — przy zmianie interfejsu popraw je też tutaj (i w wiki/Quick-start.md).
+ * przepisane z kodu — przy zmianie interfejsu popraw je też tutaj (i w wiki/Quick-start.md na gałęzi `wiki`).
  */
 const STEPS: GuideStep[] = [
 	{

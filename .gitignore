@@ -151,5 +151,6 @@ vite.config.ts.timestamp-*
 # Obsidian plugin build output (attach to a release instead)
 main.js
 
-# Strona z dokumentacją (MkDocs) — budowana do gałęzi wiki
-site/
+
+# Worktree gałęzi wiki (źródła dokumentacji): git worktree add .wiki wiki
+.wiki/
