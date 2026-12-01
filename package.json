@@ -1,6 +1,6 @@
 {
 	"name": "dnd-character-sheet",
-	"version": "0.9.0",
+	"version": "1.0.0",
 	"description": "D&D 5e character sheet for Obsidian",
 	"main": "main.js",
 	"scripts": {

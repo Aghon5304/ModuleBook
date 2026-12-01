@@ -1,7 +1,7 @@
 {
 	"id": "dnd-character-sheet",
 	"name": "D&D Character Sheet",
-	"version": "0.9.0",
+	"version": "1.0.0",
 	"minAppVersion": "1.7.2",
 	"description": "A paper-like D&D 5e character sheet in your notes: spell list and spell browser, inventory, side panels and an initiative tracker, plus a compendium of spells, items, monsters, backgrounds, species, feats and classes from open sources, your 5etools books or homebrew.",
 	"author": "Oliwier",
