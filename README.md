@@ -2,7 +2,7 @@
 
 A D&D 5e character sheet right inside your notes that works like a paper one: you write in HP, tick off spell slots and feature uses, and modifiers, DCs and skills calculate themselves.
 
-📖 **Full documentation: [aghon5304.github.io/ModuleBook](https://aghon5304.github.io/ModuleBook/).**
+📖 **Full documentation: [aghon5304.github.io/ModuleBook](https://aghon5304.github.io/ModuleBook/)** · [po polsku](https://aghon5304.github.io/ModuleBook/pl/) · [changelog](https://aghon5304.github.io/ModuleBook/Changelog.html)
 
 ## Features
 
@@ -19,9 +19,11 @@ A D&D 5e character sheet right inside your notes that works like a paper one: yo
 
 ## Installation
 
-1. Create the folder `.obsidian/plugins/dnd-character-sheet/` in your vault.
-2. Copy `main.js`, `manifest.json` and `styles.css` into it.
+1. Download `main.js`, `manifest.json` and `styles.css` from the **[latest release](https://github.com/Aghon5304/ModuleBook/releases/latest)**.
+2. Create the folder `.obsidian/plugins/dnd-character-sheet/` in your vault and copy the three files into it.
 3. **Settings → Community plugins** → enable **D&D Character Sheet**.
+
+**Updating:** replace the three files with the ones from the latest release (keep `data.json` — your settings), then turn the plugin off and on.
 
 Requires Obsidian 1.7.2+. Works on desktop and mobile. Details: [Installation](https://aghon5304.github.io/ModuleBook/Installation.html).
 

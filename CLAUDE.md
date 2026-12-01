@@ -35,10 +35,10 @@ Własny plugin: modułowa karta postaci D&D 5e w notatkach Obsidiana + kompendiu
 | `src/settings-tab.ts` | zakładka ustawień: Getting started, Character sheet (Sections and layout, Data and dice), Ribbon icons, Compendium (Getting content, Import options, Homebrew, Storage and linking) |
 | `src/guide-modal.ts` | przewodnik „Getting started” (historia krok po kroku, linki do witryny: `DOCS_URL`, `docsUrl`) — treść trzymaj zgodną z `wiki/Quick-start.md` na gałęzi `wiki` |
 | `README.md` | krótki opis po angielsku + linki do witryny z dokumentacją |
-| `.github/workflows/release.yml` | testy, build, GitHub Release z `main.js`, `manifest.json`, `styles.css` |
+| `.github/workflows/release.yml`, `.github/release-notes.md` | testy, build, GitHub Release z `main.js`, `manifest.json`, `styles.css`; notatki = sekcja wersji z `wiki/Changelog.md` (gałąź `wiki`) + instrukcja instalacji i aktualizacji z `release-notes.md` |
 | `version-bump.mjs`, `.npmrc` | `npm version` przenosi wersję do `manifest.json` i `versions.json`; tagi bez „v” |
 
-**Dokumentacja jest na osobnej gałęzi `wiki`** (bez kodu): `wiki/*.md` (strony, po angielsku), `wiki/assets/` (karta najnowszego wydania `release.js`, style), `mkdocs.yml` (menu `nav`), `.github/workflows/docs.yml` (każdy push na `wiki` buduje MkDocs Material i publikuje na GitHub Pages: https://aghon5304.github.io/ModuleBook/). Pracuj na niej w worktree: `git worktree add .wiki wiki` (folder `.wiki/` jest w `.gitignore` na main) — ścieżki `wiki/…` poniżej znaczą `.wiki/wiki/…`. Commituj ją osobno.
+**Dokumentacja jest na osobnej gałęzi `wiki`** (bez kodu): `wiki/*.md` (strony, po angielsku), `wiki/assets/` (karta najnowszego wydania `release.js`, style), `mkdocs.yml` (menu `nav`), `.github/workflows/docs.yml` (każdy push na `wiki` buduje MkDocs Material i publikuje na GitHub Pages: https://aghon5304.github.io/ModuleBook/). **Każda strona ma polską wersję** `Strona.pl.md` (wtyczka `mkdocs-static-i18n`, adresy `/pl/…`): zmieniając stronę, zmień obie; polskie kotwice wynikają z polskich nagłówków (np. `#tworzenie-postaci`). Pracuj na niej w worktree: `git worktree add .wiki wiki` (folder `.wiki/` jest w `.gitignore` na main) — ścieżki `wiki/…` poniżej znaczą `.wiki/wiki/…`. Commituj ją osobno.
 
 Nowa sekcja karty: dodaj `SectionDef` (`render`, opcjonalnie `compact`, `cell`, `empty`) w odpowiednim pliku `src/sections/`, zarejestruj w `SECTIONS` w `src/sections/index.ts` i dopisz etykietę w `SECTION_LABELS` w `src/view-config.ts`.
 
@@ -66,15 +66,15 @@ Każda zmiana widoczna dla użytkownika (komenda, ustawienie, sekcja karty, pole
 | przeglądarka czarów / tracker / panele | `wiki/Spell-browser.md` / `wiki/Initiative-tracker.md` / `wiki/Panels-and-party.md` |
 | nowa funkcja | wiersz w tabeli „Features” w `README.md` na main (link do witryny) + nowa strona dodana do `wiki/README.md` **i do `nav` w `mkdocs.yml`** na gałęzi `wiki` |
 
-Wersję podbijaj przez `npm version` (witryna pokazuje numer najnowszego wydania sama). Linki między stronami wiki zostawiaj jako `Strona.md#kotwica` — działają w repozytorium i na witrynie (kotwice jak na GitHubie); przewodnik w pluginie zamienia je na adresy witryny (`docsUrl`). Nazwy w dokumentacji przepisuj dokładnie z kodu (teksty interfejsu), nie z pamięci.
+Wersję podbijaj przez `npm version` (witryna pokazuje numer najnowszego wydania sama). **Przy każdej wersji** dopisz na gałęzi `wiki` sekcję `## x.y.z` (sam numer w nagłówku, podsekcje `### New` / `### Changed` / `### Fixed`) w `wiki/Changelog.md` i `wiki/Changelog.pl.md` i wypchnij ją **przed** tagiem — workflow Release kopiuje ją do notatek wydania. Linki między stronami wiki zostawiaj jako `Strona.md#kotwica` — działają w repozytorium i na witrynie (kotwice jak na GitHubie); przewodnik w pluginie zamienia je na adresy witryny (`docsUrl`). Nazwy w dokumentacji przepisuj dokładnie z kodu (teksty interfejsu), nie z pamięci.
 
 ## Komendy
 
 - `npm install` — zależności
 - `npm run dev` — budowanie z obserwowaniem zmian
 - `npm run build` — sprawdzenie typów (`tsc`) + build produkcyjny (`main.js`)
-- **Wydanie:** `npm version patch|minor|major` → `git push --follow-tags` (albo Actions → Release → Run workflow) — workflow robi testy, build i Release z `main.js`, `manifest.json`, `styles.css`.
-- **Witryna lokalnie** (w `.wiki/`): `pip install "mkdocs-material>=9,<10"` → `mkdocs serve` (podgląd) albo `mkdocs build --strict`. Material for MkDocs kończy wsparcie w maju 2027 — następca Zensical czyta ten sam `mkdocs.yml`.
+- **Wydanie:** 1) wpis w Changelogu (EN + PL) na `wiki` → push `wiki`; 2) `npm version patch|minor|major` → `git push --follow-tags` (albo Actions → Release → Run workflow) — workflow robi testy, build i Release z `main.js`, `manifest.json`, `styles.css` i notatkami (co nowego + jak zainstalować / podmienić pliki).
+- **Witryna lokalnie** (w `.wiki/`): `pip install "mkdocs-material>=9,<10" "mkdocs-static-i18n>=1.2,<2"` → `mkdocs serve` (podgląd) albo `mkdocs build --strict`. Material for MkDocs kończy wsparcie w maju 2027 — następca Zensical czyta ten sam `mkdocs.yml`.
 - Test w Obsidianie: skopiuj `main.js`, `manifest.json`, `styles.css` do `<testowy-vault>/.obsidian/plugins/dnd-character-sheet/` (zawsze osobny vault), najlepiej z pluginem Hot-Reload.
 
 ## Stan i następne kroki

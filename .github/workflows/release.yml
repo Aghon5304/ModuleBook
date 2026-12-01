@@ -1,4 +1,6 @@
 # Wydanie nowej wersji pluginu: testy + build + GitHub Release z main.js, manifest.json, styles.css.
+# Notatki wydania: sekcja „## x.y.z” z wiki/Changelog.md (gałąź wiki) + instrukcja instalacji i aktualizacji
+# z .github/release-notes.md + automatyczna lista zmian. Wpis w Changelogu wypchnij na `wiki` PRZED tagiem.
 # Dwa sposoby:
 #  1. lokalnie: `npm version patch|minor|major` → `git push --follow-tags` (tag uruchamia ten workflow),
 #  2. w GitHubie: Actions → Release → Run workflow → wybierz patch/minor/major (podbija wersję, commit + tag na main).
@@ -58,11 +60,30 @@ jobs:
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
+      - name: Release notes
+        run: |
+          TAG="${{ steps.version.outputs.tag }}"
+          git fetch --depth=1 origin wiki
+          # Sekcja „## $TAG” z Changelogu: od nagłówka wersji do następnego „## ”
+          git show FETCH_HEAD:wiki/Changelog.md | awk -v h="## $TAG" '$0 == h { f = 1; next } /^## / && f { exit } f' > changes.md
+          {
+            if grep -q '[^[:space:]]' changes.md; then
+              echo "## What's new"
+              cat changes.md
+              echo
+            else
+              echo "::warning::No '## $TAG' section in wiki/Changelog.md on the wiki branch." >&2
+            fi
+            cat .github/release-notes.md
+          } > notes.md
+          cat notes.md
+
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "${{ steps.version.outputs.tag }}" main.js manifest.json styles.css \
             --title "${{ steps.version.outputs.tag }}" \
+            --notes-file notes.md \
             --generate-notes \
             --verify-tag
